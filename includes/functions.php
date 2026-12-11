@@ -307,5 +307,60 @@ function gorsel_url(string $ilan_id, string $ad): string
 
 function fiyat_bicim(float $fiyat): string
 {
-    return number_format($fiyat, 2, ',', '.') . ' ₺';
+    // Kuruş yoksa gösterme: 1.250 ₺ / 150,50 ₺
+    $ondalik = fmod($fiyat, 1.0) == 0.0 ? 0 : 2;
+    return number_format($fiyat, $ondalik, ',', '.') . ' ₺';
+}
+
+function fiyat_goster(array $ilan): string
+{
+    return $ilan['fiyat'] > 0 ? fiyat_bicim((float)$ilan['fiyat']) : 'Ücretsiz';
+}
+
+/* ---------- Görünüm yardımcıları ---------- */
+
+const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+
+/** 2026-12-11T11:36:04+03:00 -> "11 Aralık 2026" */
+function tarih_bicim(string $iso, bool $saat = false): string
+{
+    $t = strtotime($iso);
+    $s = date('j', $t) . ' ' . AYLAR[(int)date('n', $t) - 1] . ' ' . date('Y', $t);
+    return $saat ? $s . ', ' . date('H:i', $t) : $s;
+}
+
+/** "Toprak Öz" -> "TÖ" */
+function bas_harfler(string $ad): string
+{
+    $parcalar = preg_split('/\s+/u', trim($ad)) ?: [];
+    $harfler = '';
+    foreach (array_slice($parcalar, 0, 2) as $p) {
+        $harfler .= mb_strtoupper(mb_substr($p, 0, 1));
+    }
+    return $harfler ?: '?';
+}
+
+function kategori_adi(string $anahtar): string
+{
+    return KATEGORILER[$anahtar] ?? $anahtar;
+}
+
+/** Her kategoride kaç ilan olduğu */
+function kategori_sayilari(array $ilanlar): array
+{
+    $sayilar = array_fill_keys(array_keys(KATEGORILER), 0);
+    foreach ($ilanlar as $i) {
+        if (isset($sayilar[$i['kategori']])) {
+            $sayilar[$i['kategori']]++;
+        }
+    }
+    return $sayilar;
+}
+
+/** Mevcut sorgu parametrelerini koruyarak bağlantı üret; null değer parametreyi kaldırır */
+function url_ile(array $degisen, string $sayfa = 'index.php'): string
+{
+    $p = array_merge($_GET, $degisen);
+    $p = array_filter($p, fn($v) => $v !== null && $v !== '');
+    return $sayfa . ($p ? '?' . http_build_query($p) : '');
 }

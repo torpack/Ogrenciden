@@ -48,38 +48,73 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $sayfa_basligi = 'İlan Ver';
 require __DIR__ . '/includes/header.php';
 ?>
-<section class="kart form-kart genis">
-    <h1>Yeni İlan</h1>
+<nav class="kirinti" aria-label="Konum">
+    <a href="index.php">Ana Sayfa</a><span>›</span><span>İlan Ver</span>
+</nav>
+
+<div class="form-sayfa">
+    <header class="form-sayfa-ust">
+        <h1>Yeni İlan Ver</h1>
+        <p>İlanın birkaç saniye içinde yayına girer. Net fotoğraflar ve detaylı açıklama daha hızlı satar.</p>
+    </header>
+
     <?php foreach ($hatalar as $h): ?>
         <div class="bildirim bildirim-hata"><?= e($h) ?></div>
     <?php endforeach; ?>
-    <form method="post" enctype="multipart/form-data">
+
+    <form method="post" enctype="multipart/form-data" class="form">
         <?= csrf_alan() ?>
-        <label>Başlık
-            <input type="text" name="baslik" maxlength="100" value="<?= e($v['baslik']) ?>" required>
-        </label>
-        <label>Kategori
-            <select name="kategori" required>
-                <option value="">Seçin…</option>
-                <?php foreach (KATEGORILER as $anahtar => $isim): ?>
-                    <option value="<?= e($anahtar) ?>" <?= $v['kategori'] === $anahtar ? 'selected' : '' ?>><?= e($isim) ?></option>
-                <?php endforeach; ?>
-            </select>
-        </label>
-        <label>Fiyat (₺)
-            <input type="text" name="fiyat" inputmode="decimal" value="<?= e($v['fiyat']) ?>" placeholder="0 = ücretsiz" required>
-        </label>
-        <label>Açıklama
-            <textarea name="aciklama" rows="6" required><?= e($v['aciklama']) ?></textarea>
-        </label>
-        <label>Görseller <span class="soluk">(en fazla <?= GORSEL_MAX_ADET ?>, her biri en çok 5 MB; JPG, PNG, WEBP, GIF)</span>
-            <input type="file" name="gorseller[]" id="gorsel-input" accept="image/jpeg,image/png,image/webp,image/gif" multiple>
-        </label>
-        <div id="gorsel-onizleme" class="gorsel-onizleme"></div>
-        <?php if ($hatalar): ?>
-            <p class="soluk">Güvenlik nedeniyle görselleri yeniden seçmeniz gerekir.</p>
-        <?php endif; ?>
-        <button type="submit" class="btn">İlanı Yayınla</button>
+
+        <section class="form-bolum">
+            <div class="form-bolum-baslik"><span class="adim">1</span><h2>Temel Bilgiler</h2></div>
+            <label class="alan">İlan Başlığı
+                <input type="text" name="baslik" maxlength="100" value="<?= e($v['baslik']) ?>" placeholder="Örn. Calculus 8. baskı, temiz" required>
+            </label>
+            <div class="alan-cift">
+                <label class="alan">Kategori
+                    <select name="kategori" required>
+                        <option value="">Seçin…</option>
+                        <?php foreach (KATEGORILER as $anahtar => $isim): ?>
+                            <option value="<?= e($anahtar) ?>" <?= $v['kategori'] === $anahtar ? 'selected' : '' ?>><?= e($isim) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+                <label class="alan">Fiyat
+                    <span class="girdi-ek">
+                        <input type="text" name="fiyat" inputmode="decimal" value="<?= e($v['fiyat']) ?>" placeholder="0" required>
+                        <span>₺</span>
+                    </span>
+                    <small>Ücretsiz vermek için 0 yazın.</small>
+                </label>
+            </div>
+        </section>
+
+        <section class="form-bolum">
+            <div class="form-bolum-baslik"><span class="adim">2</span><h2>Açıklama</h2></div>
+            <label class="alan">Ürünü anlatın
+                <textarea name="aciklama" rows="7" placeholder="Durumu, kullanım süresi, teslim yeri…" required><?= e($v['aciklama']) ?></textarea>
+            </label>
+        </section>
+
+        <section class="form-bolum">
+            <div class="form-bolum-baslik"><span class="adim">3</span><h2>Fotoğraflar</h2></div>
+            <label class="yukleme-alani" for="gorsel-input">
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+                <strong>Fotoğraf seçmek için tıklayın</strong>
+                <span>En fazla <?= GORSEL_MAX_ADET ?> fotoğraf · her biri en çok 5 MB · JPG, PNG, WEBP, GIF</span>
+                <span>İlk fotoğraf kapak olarak kullanılır.</span>
+            </label>
+            <input type="file" name="gorseller[]" id="gorsel-input" class="gizli-dosya" accept="image/jpeg,image/png,image/webp,image/gif" multiple>
+            <div id="gorsel-onizleme" class="gorsel-onizleme"></div>
+            <?php if ($hatalar): ?>
+                <p class="ipucu">Güvenlik nedeniyle fotoğrafları yeniden seçmeniz gerekir.</p>
+            <?php endif; ?>
+        </section>
+
+        <div class="form-alt">
+            <a href="index.php" class="btn btn-cizgi">Vazgeç</a>
+            <button type="submit" class="btn btn-altin btn-buyuk">İlanı Yayınla</button>
+        </div>
     </form>
-</section>
+</div>
 <?php require __DIR__ . '/includes/footer.php'; ?>

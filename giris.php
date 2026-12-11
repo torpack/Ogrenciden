@@ -31,22 +31,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $sayfa_basligi = 'Giriş Yap';
 require __DIR__ . '/includes/header.php';
 ?>
-<section class="kart form-kart">
-    <h1>Giriş Yap</h1>
-    <?php if ($hata): ?>
-        <div class="bildirim bildirim-hata"><?= e($hata) ?></div>
-    <?php endif; ?>
-    <form method="post">
-        <?= csrf_alan() ?>
-        <input type="hidden" name="donus" value="<?= e($donus) ?>">
-        <label>E-posta
-            <input type="email" name="email" value="<?= e($email) ?>" required autofocus>
-        </label>
-        <label>Şifre
-            <input type="password" name="sifre" required>
-        </label>
-        <button type="submit" class="btn">Giriş Yap</button>
-    </form>
-    <p class="soluk">Hesabın yok mu? <a href="kayit.php">Kayıt ol</a></p>
-</section>
+<div class="auth">
+    <?php require __DIR__ . '/includes/auth-panel.php'; ?>
+    <section class="auth-form">
+        <h1>Giriş Yap</h1>
+        <p class="auth-alt">Tekrar hoş geldin. Hesabına giriş yap.</p>
+        <?php if ($hata): ?>
+            <div class="bildirim bildirim-hata"><?= e($hata) ?></div>
+        <?php endif; ?>
+        <form method="post" class="form">
+            <?= csrf_alan() ?>
+            <input type="hidden" name="donus" value="<?= e($donus) ?>">
+            <label class="alan">E-posta
+                <input type="email" name="email" value="<?= e($email) ?>" autocomplete="email" required autofocus>
+            </label>
+            <label class="alan">Şifre
+                <input type="password" name="sifre" autocomplete="current-password" required>
+            </label>
+            <button type="submit" class="btn btn-altin btn-tam btn-buyuk">Giriş Yap</button>
+        </form>
+        <p class="auth-gecis">Hesabın yok mu? <a href="kayit.php">Hemen üye ol</a></p>
+    </section>
+</div>
 <?php require __DIR__ . '/includes/footer.php'; ?>

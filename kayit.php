@@ -32,27 +32,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $sayfa_basligi = 'Kayıt Ol';
 require __DIR__ . '/includes/header.php';
 ?>
-<section class="kart form-kart">
-    <h1>Kayıt Ol</h1>
-    <?php foreach ($hatalar as $h): ?>
-        <div class="bildirim bildirim-hata"><?= e($h) ?></div>
-    <?php endforeach; ?>
-    <form method="post" novalidate>
-        <?= csrf_alan() ?>
-        <label>Ad Soyad
-            <input type="text" name="ad" value="<?= e($ad) ?>" required>
-        </label>
-        <label>E-posta
-            <input type="email" name="email" value="<?= e($email) ?>" required>
-        </label>
-        <label>Şifre
-            <input type="password" name="sifre" minlength="6" required>
-        </label>
-        <label>Şifre (tekrar)
-            <input type="password" name="sifre2" minlength="6" required>
-        </label>
-        <button type="submit" class="btn">Hesap Oluştur</button>
-    </form>
-    <p class="soluk">Zaten hesabın var mı? <a href="giris.php">Giriş yap</a></p>
-</section>
+<div class="auth">
+    <?php require __DIR__ . '/includes/auth-panel.php'; ?>
+    <section class="auth-form">
+        <h1>Hesap Aç</h1>
+        <p class="auth-alt">Birkaç saniyede üye ol, hemen ilan vermeye başla.</p>
+        <?php foreach ($hatalar as $h): ?>
+            <div class="bildirim bildirim-hata"><?= e($h) ?></div>
+        <?php endforeach; ?>
+        <form method="post" class="form" novalidate>
+            <?= csrf_alan() ?>
+            <label class="alan">Ad Soyad
+                <input type="text" name="ad" value="<?= e($ad) ?>" autocomplete="name" required>
+            </label>
+            <label class="alan">E-posta
+                <input type="email" name="email" value="<?= e($email) ?>" autocomplete="email" required>
+            </label>
+            <div class="alan-cift">
+                <label class="alan">Şifre
+                    <input type="password" name="sifre" minlength="6" autocomplete="new-password" required>
+                </label>
+                <label class="alan">Şifre (tekrar)
+                    <input type="password" name="sifre2" minlength="6" autocomplete="new-password" required>
+                </label>
+            </div>
+            <button type="submit" class="btn btn-altin btn-tam btn-buyuk">Hesap Oluştur</button>
+        </form>
+        <p class="auth-gecis">Zaten üye misin? <a href="giris.php">Giriş yap</a></p>
+    </section>
+</div>
 <?php require __DIR__ . '/includes/footer.php'; ?>

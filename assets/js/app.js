@@ -1,63 +1,137 @@
-// Tarayıcıya özgü bilgiler localStorage'da tutulur (teknik gereksinim).
+// Öğrenciden · istemci tarafı
+// Tarayıcıya özgü bilgiler localStorage'da tutulur (teknik gereksinim):
+//   - ogrenciden.gorunum     : liste / galeri görünüm tercihi
+//   - ogrenciden.sonGezilen  : son bakılan ilanlar (en fazla 5)
 
-// İlan detayı: küçük görsele tıklayınca ana görseli değiştir
+const DEPO = {
+    oku(anahtar, varsayilan) {
+        try {
+            const v = localStorage.getItem(anahtar);
+            return v === null ? varsayilan : JSON.parse(v);
+        } catch (e) {
+            return varsayilan;
+        }
+    },
+    yaz(anahtar, deger) {
+        try { localStorage.setItem(anahtar, JSON.stringify(deger)); } catch (e) { /* gizli mod vb. */ }
+    },
+};
+
+// ---------- Liste / galeri görünümü ----------
 (function () {
-    const ana = document.getElementById('galeri-ana');
-    if (!ana) return;
-    document.querySelectorAll('.galeri-kucuk').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            ana.src = btn.dataset.src;
-            document.querySelectorAll('.galeri-kucuk').forEach(b => b.classList.remove('secili'));
-            btn.classList.add('secili');
+    const liste = document.getElementById('ilan-listesi');
+    const butonlar = document.querySelectorAll('[data-gorunum]');
+    if (!liste || !butonlar.length) return;
+
+    function uygula(gorunum) {
+        liste.classList.toggle('gorunum-liste', gorunum === 'liste');
+        liste.classList.toggle('gorunum-galeri', gorunum === 'galeri');
+        butonlar.forEach(b => b.classList.toggle('secili', b.dataset.gorunum === gorunum));
+    }
+
+    uygula(DEPO.oku('ogrenciden.gorunum', 'liste') === 'galeri' ? 'galeri' : 'liste');
+    butonlar.forEach(function (b) {
+        b.addEventListener('click', function () {
+            DEPO.yaz('ogrenciden.gorunum', b.dataset.gorunum);
+            uygula(b.dataset.gorunum);
         });
     });
 })();
 
-// İlan oluşturma: seçilen görsellerin önizlemesi
+// ---------- Son gezilen ilanlar ----------
+(function () {
+    const ANAHTAR = 'ogrenciden.sonGezilen';
+
+    // İlan detayındaysak bu ilanı listenin başına ekle
+    const detay = document.getElementById('ilan-detay');
+    if (detay) {
+        const d = detay.dataset;
+        let liste = DEPO.oku(ANAHTAR, []).filter(i => i && i.id !== d.id);
+        liste.unshift({ id: d.id, baslik: d.baslik, fiyat: d.fiyat, kapak: d.kapak });
+        DEPO.yaz(ANAHTAR, liste.slice(0, 5));
+    }
+
+    // Ana sayfadaysak kenar çubuğunda göster
+    const panel = document.getElementById('son-gezilenler');
+    if (!panel) return;
+    const liste = DEPO.oku(ANAHTAR, []);
+    if (!Array.isArray(liste) || !liste.length) return;
+
+    const ul = panel.querySelector('ul');
+    liste.forEach(function (i) {
+        if (!i || !/^[a-f0-9]{12}$/.test(i.id)) return;
+        const li = document.createElement('li');
+        const a = document.createElement('a');
+        a.href = 'ilan.php?id=' + i.id;
+
+        const gorsel = document.createElement(i.kapak ? 'img' : 'span');
+        gorsel.className = 'sg-gorsel';
+        if (i.kapak) { gorsel.src = i.kapak; gorsel.alt = ''; }
+
+        const metin = document.createElement('span');
+        const baslik = document.createElement('span');
+        baslik.className = 'sg-baslik';
+        baslik.textContent = i.baslik;
+        const fiyat = document.createElement('span');
+        fiyat.className = 'sg-fiyat';
+        fiyat.textContent = i.fiyat;
+        metin.append(baslik, fiyat);
+
+        a.append(gorsel, metin);
+        li.appendChild(a);
+        ul.appendChild(li);
+    });
+    panel.hidden = !ul.children.length;
+})();
+
+// ---------- İlan detayı galerisi ----------
+(function () {
+    const ana = document.getElementById('galeri-ana');
+    const no = document.getElementById('galeri-no');
+    const kucukler = document.querySelectorAll('.galeri-kucuk');
+    if (!ana || !kucukler.length) return;
+
+    let secili = 0;
+    function goster(i) {
+        secili = (i + kucukler.length) % kucukler.length;
+        const btn = kucukler[secili];
+        ana.src = btn.dataset.src;
+        if (no) no.textContent = btn.dataset.no;
+        kucukler.forEach(b => b.classList.toggle('secili', b === btn));
+    }
+
+    kucukler.forEach((btn, i) => btn.addEventListener('click', () => goster(i)));
+    // Ok tuşlarıyla gezinme
+    document.addEventListener('keydown', function (e) {
+        if (e.target.closest('input, textarea, select')) return;
+        if (e.key === 'ArrowRight') goster(secili + 1);
+        if (e.key === 'ArrowLeft') goster(secili - 1);
+    });
+})();
+
+// ---------- İlan oluşturma: fotoğraf önizlemesi ----------
 (function () {
     const input = document.getElementById('gorsel-input');
     const alan = document.getElementById('gorsel-onizleme');
     if (!input || !alan) return;
+
     input.addEventListener('change', function () {
         alan.innerHTML = '';
-        [...input.files].forEach(function (dosya) {
-            if (!dosya.type.startsWith('image/')) return;
+        [...input.files].filter(f => f.type.startsWith('image/')).forEach(function (dosya, i) {
+            const kutu = document.createElement('div');
+            kutu.className = 'onizleme-oge' + (i === 0 ? ' kapak' : '');
             const img = document.createElement('img');
             img.src = URL.createObjectURL(dosya);
             img.alt = dosya.name;
             img.onload = () => URL.revokeObjectURL(img.src);
-            alan.appendChild(img);
+            kutu.appendChild(img);
+            if (i === 0) {
+                const etiket = document.createElement('span');
+                etiket.className = 'kapak-etiket';
+                etiket.textContent = 'Kapak';
+                kutu.appendChild(etiket);
+            }
+            alan.appendChild(kutu);
         });
-    });
-})();
-
-(function () {
-    const ANAHTAR = 'ogrenciden.sonKategori';
-    const filtre = document.getElementById('kategori-filtre');
-    if (!filtre) return;
-
-    const kartlar = document.querySelectorAll('.ilan-kart[data-kategori]');
-    const bosMesaj = document.getElementById('filtre-bos');
-
-    function uygula(kategori) {
-        let gorunen = 0;
-        kartlar.forEach(function (kart) {
-            const goster = !kategori || kart.dataset.kategori === kategori;
-            kart.hidden = !goster;
-            if (goster) gorunen++;
-        });
-        if (bosMesaj) bosMesaj.hidden = gorunen > 0;
-    }
-
-    // Son kullanılan filtreyi geri yükle
-    const kayitli = localStorage.getItem(ANAHTAR) || '';
-    if ([...filtre.options].some(o => o.value === kayitli)) {
-        filtre.value = kayitli;
-    }
-    uygula(filtre.value);
-
-    filtre.addEventListener('change', function () {
-        localStorage.setItem(ANAHTAR, filtre.value);
-        uygula(filtre.value);
     });
 })();
