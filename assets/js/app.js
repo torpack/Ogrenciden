@@ -1,5 +1,36 @@
 // Tarayıcıya özgü bilgiler localStorage'da tutulur (teknik gereksinim).
 
+// İlan detayı: küçük görsele tıklayınca ana görseli değiştir
+(function () {
+    const ana = document.getElementById('galeri-ana');
+    if (!ana) return;
+    document.querySelectorAll('.galeri-kucuk').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            ana.src = btn.dataset.src;
+            document.querySelectorAll('.galeri-kucuk').forEach(b => b.classList.remove('secili'));
+            btn.classList.add('secili');
+        });
+    });
+})();
+
+// İlan oluşturma: seçilen görsellerin önizlemesi
+(function () {
+    const input = document.getElementById('gorsel-input');
+    const alan = document.getElementById('gorsel-onizleme');
+    if (!input || !alan) return;
+    input.addEventListener('change', function () {
+        alan.innerHTML = '';
+        [...input.files].forEach(function (dosya) {
+            if (!dosya.type.startsWith('image/')) return;
+            const img = document.createElement('img');
+            img.src = URL.createObjectURL(dosya);
+            img.alt = dosya.name;
+            img.onload = () => URL.revokeObjectURL(img.src);
+            alan.appendChild(img);
+        });
+    });
+})();
+
 (function () {
     const ANAHTAR = 'ogrenciden.sonKategori';
     const filtre = document.getElementById('kategori-filtre');

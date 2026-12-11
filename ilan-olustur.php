@@ -7,6 +7,11 @@ $hatalar = [];
 $v = ['baslik' => '', 'aciklama' => '', 'fiyat' => '', 'kategori' => ''];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    // Form, PHP'nin post_max_size sınırını aşarsa $_POST ve $_FILES boş gelir
+    if (empty($_POST) && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+        flash('hata', 'Yüklenen dosyaların toplam boyutu çok büyük.');
+        yonlendir('ilan-olustur.php');
+    }
     csrf_dogrula();
     foreach ($v as $alan => $_) {
         $v[$alan] = trim((string)($_POST[$alan] ?? ''));
@@ -18,15 +23,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!is_numeric($fiyat) || (float)$fiyat < 0)                      $hatalar[] = 'Geçerli bir fiyat girin.';
     if (!array_key_exists($v['kategori'], KATEGORILER))                $hatalar[] = 'Bir kategori seçin.';
 
+    $gorsel = gorselleri_dogrula($_FILES['gorseller'] ?? []);
+    $hatalar = array_merge($hatalar, $gorsel['hatalar']);
+
     if (!$hatalar) {
+        $id = yeni_id();
         $ilan = [
-            'id'        => yeni_id(),
+            'id'        => $id,
             'sahip_id'  => $kullanici['id'],   // ilanı sahibine bağlayan alan
             'baslik'    => $v['baslik'],
             'aciklama'  => $v['aciklama'],
             'fiyat'     => round((float)$fiyat, 2),
             'kategori'  => $v['kategori'],
             'durum'     => 'aktif',
+            'gorseller' => gorselleri_kaydet($id, $gorsel['dosyalar']), // data/ilanlar/<id>/img/
             'olusturma' => date('c'),
         ];
         ilan_kaydet($ilan);
@@ -43,7 +53,7 @@ require __DIR__ . '/includes/header.php';
     <?php foreach ($hatalar as $h): ?>
         <div class="bildirim bildirim-hata"><?= e($h) ?></div>
     <?php endforeach; ?>
-    <form method="post">
+    <form method="post" enctype="multipart/form-data">
         <?= csrf_alan() ?>
         <label>Başlık
             <input type="text" name="baslik" maxlength="100" value="<?= e($v['baslik']) ?>" required>
@@ -62,6 +72,13 @@ require __DIR__ . '/includes/header.php';
         <label>Açıklama
             <textarea name="aciklama" rows="6" required><?= e($v['aciklama']) ?></textarea>
         </label>
+        <label>Görseller <span class="soluk">(en fazla <?= GORSEL_MAX_ADET ?>, her biri en çok 5 MB; JPG, PNG, WEBP, GIF)</span>
+            <input type="file" name="gorseller[]" id="gorsel-input" accept="image/jpeg,image/png,image/webp,image/gif" multiple>
+        </label>
+        <div id="gorsel-onizleme" class="gorsel-onizleme"></div>
+        <?php if ($hatalar): ?>
+            <p class="soluk">Güvenlik nedeniyle görselleri yeniden seçmeniz gerekir.</p>
+        <?php endif; ?>
         <button type="submit" class="btn">İlanı Yayınla</button>
     </form>
 </section>

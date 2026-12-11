@@ -25,11 +25,7 @@ require __DIR__ . '/includes/header.php';
 <?php else: ?>
     <div class="ilan-izgara">
         <?php foreach ($ilanlar as $ilan): ?>
-            <a class="kart ilan-kart" href="ilan.php?id=<?= e($ilan['id']) ?>" data-kategori="<?= e($ilan['kategori']) ?>">
-                <span class="etiket"><?= e(KATEGORILER[$ilan['kategori']] ?? $ilan['kategori']) ?></span>
-                <h2><?= e($ilan['baslik']) ?></h2>
-                <p class="fiyat"><?= $ilan['fiyat'] > 0 ? e(fiyat_bicim($ilan['fiyat'])) : 'Ücretsiz' ?></p>
-            </a>
+            <?php require __DIR__ . '/includes/ilan-kart.php'; ?>
         <?php endforeach; ?>
     </div>
     <p id="filtre-bos" class="soluk" hidden>Bu kategoride ilan yok.</p>

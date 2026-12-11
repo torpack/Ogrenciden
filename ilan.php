@@ -18,6 +18,21 @@ $sayfa_basligi = $ilan['baslik'];
 require __DIR__ . '/includes/header.php';
 ?>
 <article class="kart ilan-detay">
+    <?php $gorseller = $ilan['gorseller'] ?? []; ?>
+    <?php if ($gorseller): ?>
+        <div class="galeri">
+            <img id="galeri-ana" class="galeri-ana" src="<?= e(gorsel_url($ilan['id'], $gorseller[0])) ?>" alt="<?= e($ilan['baslik']) ?>">
+            <?php if (count($gorseller) > 1): ?>
+                <div class="galeri-kucukler">
+                    <?php foreach ($gorseller as $i => $g): ?>
+                        <button type="button" class="galeri-kucuk<?= $i === 0 ? ' secili' : '' ?>" data-src="<?= e(gorsel_url($ilan['id'], $g)) ?>">
+                            <img src="<?= e(gorsel_url($ilan['id'], $g)) ?>" alt="Görsel <?= $i + 1 ?>" loading="lazy">
+                        </button>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
     <span class="etiket"><?= e(KATEGORILER[$ilan['kategori']] ?? $ilan['kategori']) ?></span>
     <h1><?= e($ilan['baslik']) ?></h1>
     <p class="fiyat"><?= $ilan['fiyat'] > 0 ? e(fiyat_bicim($ilan['fiyat'])) : 'Ücretsiz' ?></p>

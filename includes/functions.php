@@ -165,15 +165,33 @@ function giris_gerekli(): array
     return $k;
 }
 
-/* ---------- İlanlar (her ilan: data/ilanlar/<id>.json) ---------- */
+/* ---------- İlanlar ----------
+ * Her ilanın kendi klasörü vardır:
+ *   data/ilanlar/<id>/ilan.json   -> ilan bilgileri
+ *   data/ilanlar/<id>/img/        -> ilanın görselleri
+ */
+
+function ilan_klasoru(string $id): string
+{
+    return ILAN_DIR . '/' . $id;
+}
 
 function ilan_dosyasi(string $id): string
 {
-    return ILAN_DIR . '/' . $id . '.json';
+    return ilan_klasoru($id) . '/ilan.json';
+}
+
+function ilan_img_klasoru(string $id): string
+{
+    return ilan_klasoru($id) . '/img';
 }
 
 function ilan_kaydet(array $ilan): void
 {
+    $klasor = ilan_klasoru($ilan['id']);
+    if (!is_dir($klasor)) {
+        mkdir($klasor, 0775, true);
+    }
     json_yaz(ilan_dosyasi($ilan['id']), $ilan);
 }
 
@@ -189,7 +207,7 @@ function ilan_getir(string $id): ?array
 function ilanlar_tumu(): array
 {
     $ilanlar = [];
-    foreach (glob(ILAN_DIR . '/*.json') ?: [] as $dosya) {
+    foreach (glob(ILAN_DIR . '/*/ilan.json') ?: [] as $dosya) {
         $ilan = json_oku($dosya, null);
         if (is_array($ilan)) {
             $ilanlar[] = $ilan;
@@ -203,6 +221,88 @@ function ilanlar_tumu(): array
 function ilanlar_sahibe_gore(string $sahip_id): array
 {
     return array_values(array_filter(ilanlar_tumu(), fn($i) => $i['sahip_id'] === $sahip_id));
+}
+
+/* ---------- Görseller ---------- */
+
+const GORSEL_MAX_ADET  = 5;
+const GORSEL_MAX_BOYUT = 5 * 1024 * 1024; // 5 MB
+const GORSEL_TIPLERI   = [
+    IMAGETYPE_JPEG => 'jpg',
+    IMAGETYPE_PNG  => 'png',
+    IMAGETYPE_WEBP => 'webp',
+    IMAGETYPE_GIF  => 'gif',
+];
+
+/**
+ * $_FILES['gorseller'] (multiple) dizisini doğrular.
+ * Dönüş: ['dosyalar' => [[tmp, uzanti], ...], 'hatalar' => [...]]
+ */
+function gorselleri_dogrula(array $files): array
+{
+    $dosyalar = [];
+    $hatalar  = [];
+
+    $adet = is_array($files['name'] ?? null) ? count($files['name']) : 0;
+    for ($i = 0; $i < $adet; $i++) {
+        $hata = $files['error'][$i];
+        if ($hata === UPLOAD_ERR_NO_FILE) {
+            continue;
+        }
+        $ad = (string)$files['name'][$i];
+        if ($hata === UPLOAD_ERR_INI_SIZE || $hata === UPLOAD_ERR_FORM_SIZE) {
+            $hatalar[] = "\"$ad\" çok büyük (en fazla 5 MB).";
+            continue;
+        }
+        if ($hata !== UPLOAD_ERR_OK || !is_uploaded_file($files['tmp_name'][$i])) {
+            $hatalar[] = "\"$ad\" yüklenemedi.";
+            continue;
+        }
+        if ($files['size'][$i] > GORSEL_MAX_BOYUT) {
+            $hatalar[] = "\"$ad\" çok büyük (en fazla 5 MB).";
+            continue;
+        }
+        // Uzantıya değil dosyanın gerçek içeriğine bak
+        $bilgi = @getimagesize($files['tmp_name'][$i]);
+        if (!$bilgi || !isset(GORSEL_TIPLERI[$bilgi[2]])) {
+            $hatalar[] = "\"$ad\" geçerli bir görsel değil (JPG, PNG, WEBP, GIF).";
+            continue;
+        }
+        $dosyalar[] = ['tmp' => $files['tmp_name'][$i], 'uzanti' => GORSEL_TIPLERI[$bilgi[2]]];
+    }
+
+    if (count($dosyalar) > GORSEL_MAX_ADET) {
+        $hatalar[] = 'En fazla ' . GORSEL_MAX_ADET . ' görsel yükleyebilirsiniz.';
+    }
+    return ['dosyalar' => $dosyalar, 'hatalar' => $hatalar];
+}
+
+/** Doğrulanmış görselleri ilanın img klasörüne taşır, dosya adlarını döndürür. */
+function gorselleri_kaydet(string $ilan_id, array $dosyalar): array
+{
+    $klasor = ilan_img_klasoru($ilan_id);
+    if (!is_dir($klasor)) {
+        mkdir($klasor, 0775, true);
+    }
+    $adlar = [];
+    foreach ($dosyalar as $d) {
+        $ad = bin2hex(random_bytes(8)) . '.' . $d['uzanti'];
+        if (move_uploaded_file($d['tmp'], $klasor . '/' . $ad)) {
+            $adlar[] = $ad;
+        }
+    }
+    return $adlar;
+}
+
+function gecerli_gorsel_adi(string $ad): bool
+{
+    return (bool)preg_match('/^[a-f0-9]{16}\.(jpg|png|webp|gif)$/', $ad);
+}
+
+/** data/ dışarıya kapalı olduğu için görseller gorsel.php üzerinden sunulur */
+function gorsel_url(string $ilan_id, string $ad): string
+{
+    return 'gorsel.php?ilan=' . urlencode($ilan_id) . '&ad=' . urlencode($ad);
 }
 
 function fiyat_bicim(float $fiyat): string
