@@ -1,0 +1,3 @@
+# Çalışma verisi (kullanıcılar ve ilanlar)
+data/users.json
+data/ilanlar/*.json

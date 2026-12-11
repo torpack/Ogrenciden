@@ -1,0 +1,211 @@
+<?php
+declare(strict_types=1);
+
+/* ---------- Genel ---------- */
+
+/** HTML çıktısı için kaçış */
+function e(?string $s): string
+{
+    return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
+}
+
+function yonlendir(string $url): never
+{
+    header('Location: ' . $url);
+    exit;
+}
+
+function yeni_id(): string
+{
+    return bin2hex(random_bytes(6)); // 12 karakter hex
+}
+
+function gecerli_id(string $id): bool
+{
+    return (bool)preg_match('/^[a-f0-9]{12}$/', $id);
+}
+
+/* ---------- Flash mesajlar ---------- */
+
+function flash(string $tip, string $mesaj): void
+{
+    $_SESSION['flash'][] = ['tip' => $tip, 'mesaj' => $mesaj];
+}
+
+function flash_al(): array
+{
+    $m = $_SESSION['flash'] ?? [];
+    unset($_SESSION['flash']);
+    return $m;
+}
+
+/* ---------- CSRF ---------- */
+
+function csrf_token(): string
+{
+    if (empty($_SESSION['csrf'])) {
+        $_SESSION['csrf'] = bin2hex(random_bytes(16));
+    }
+    return $_SESSION['csrf'];
+}
+
+function csrf_alan(): string
+{
+    return '<input type="hidden" name="csrf" value="' . e(csrf_token()) . '">';
+}
+
+function csrf_dogrula(): void
+{
+    $t = $_POST['csrf'] ?? '';
+    if (!is_string($t) || !hash_equals(csrf_token(), $t)) {
+        http_response_code(400);
+        exit('Geçersiz form isteği. Sayfayı yenileyip tekrar deneyin.');
+    }
+}
+
+/* ---------- JSON okuma / yazma ---------- */
+
+function json_oku(string $dosya, mixed $varsayilan = []): mixed
+{
+    if (!is_file($dosya)) {
+        return $varsayilan;
+    }
+    $fp = fopen($dosya, 'r');
+    if (!$fp) {
+        return $varsayilan;
+    }
+    flock($fp, LOCK_SH);
+    $icerik = stream_get_contents($fp);
+    flock($fp, LOCK_UN);
+    fclose($fp);
+
+    $veri = json_decode((string)$icerik, true);
+    return $veri ?? $varsayilan;
+}
+
+function json_yaz(string $dosya, mixed $veri): bool
+{
+    // Geçersiz UTF-8 karakterler yüzünden json_encode başarısız olup dosyayı boşaltmasın
+    $json = json_encode(
+        $veri,
+        JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+        | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR
+    );
+    return file_put_contents($dosya, $json, LOCK_EX) !== false;
+}
+
+/* ---------- Kullanıcılar (data/users.json) ---------- */
+
+function kullanicilar(): array
+{
+    return json_oku(USERS_FILE, []);
+}
+
+function kullanici_bul_email(string $email): ?array
+{
+    $email = mb_strtolower(trim($email));
+    foreach (kullanicilar() as $k) {
+        if ($k['email'] === $email) {
+            return $k;
+        }
+    }
+    return null;
+}
+
+function kullanici_bul_id(string $id): ?array
+{
+    foreach (kullanicilar() as $k) {
+        if ($k['id'] === $id) {
+            return $k;
+        }
+    }
+    return null;
+}
+
+function kullanici_ekle(string $ad, string $email, string $sifre): array
+{
+    $liste = kullanicilar();
+    $kullanici = [
+        'id'         => yeni_id(),
+        'ad'         => trim($ad),
+        'email'      => mb_strtolower(trim($email)),
+        'sifre_hash' => password_hash($sifre, PASSWORD_DEFAULT),
+        'olusturma'  => date('c'),
+    ];
+    $liste[] = $kullanici;
+    json_yaz(USERS_FILE, $liste);
+    return $kullanici;
+}
+
+/* ---------- Oturum ---------- */
+
+function mevcut_kullanici(): ?array
+{
+    static $k = false;
+    if ($k === false) {
+        $id = $_SESSION['kullanici_id'] ?? null;
+        $k = $id ? kullanici_bul_id($id) : null;
+    }
+    return $k;
+}
+
+function giris_yap(array $kullanici): void
+{
+    session_regenerate_id(true);
+    $_SESSION['kullanici_id'] = $kullanici['id'];
+}
+
+function giris_gerekli(): array
+{
+    $k = mevcut_kullanici();
+    if (!$k) {
+        flash('uyari', 'Bu sayfa için giriş yapmalısınız.');
+        yonlendir('giris.php?donus=' . urlencode($_SERVER['REQUEST_URI'] ?? 'index.php'));
+    }
+    return $k;
+}
+
+/* ---------- İlanlar (her ilan: data/ilanlar/<id>.json) ---------- */
+
+function ilan_dosyasi(string $id): string
+{
+    return ILAN_DIR . '/' . $id . '.json';
+}
+
+function ilan_kaydet(array $ilan): void
+{
+    json_yaz(ilan_dosyasi($ilan['id']), $ilan);
+}
+
+function ilan_getir(string $id): ?array
+{
+    if (!gecerli_id($id)) {
+        return null;
+    }
+    return json_oku(ilan_dosyasi($id), null);
+}
+
+/** Tüm ilanlar, en yeni başta */
+function ilanlar_tumu(): array
+{
+    $ilanlar = [];
+    foreach (glob(ILAN_DIR . '/*.json') ?: [] as $dosya) {
+        $ilan = json_oku($dosya, null);
+        if (is_array($ilan)) {
+            $ilanlar[] = $ilan;
+        }
+    }
+    usort($ilanlar, fn($a, $b) => strcmp($b['olusturma'], $a['olusturma']));
+    return $ilanlar;
+}
+
+/** Bir kullanıcıya ait ilanlar */
+function ilanlar_sahibe_gore(string $sahip_id): array
+{
+    return array_values(array_filter(ilanlar_tumu(), fn($i) => $i['sahip_id'] === $sahip_id));
+}
+
+function fiyat_bicim(float $fiyat): string
+{
+    return number_format($fiyat, 2, ',', '.') . ' ₺';
+}
