@@ -29,7 +29,7 @@ const DEPO = {
         butonlar.forEach(b => b.classList.toggle('secili', b.dataset.gorunum === gorunum));
     }
 
-    uygula(DEPO.oku('ogrenciden.gorunum', 'liste') === 'galeri' ? 'galeri' : 'liste');
+    uygula(DEPO.oku('ogrenciden.gorunum', 'galeri') === 'liste' ? 'liste' : 'galeri');
     butonlar.forEach(function (b) {
         b.addEventListener('click', function () {
             DEPO.yaz('ogrenciden.gorunum', b.dataset.gorunum);

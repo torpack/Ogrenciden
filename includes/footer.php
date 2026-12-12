@@ -31,6 +31,6 @@
         <div class="kap">© <?= date('Y') ?> <?= e(SITE_ADI) ?> · İzmir Ekonomi Üniversitesi · İnternet Programcılığı II dönem projesi</div>
     </div>
 </footer>
-<script src="assets/js/app.js"></script>
+<script src="assets/js/app.js?v=<?= filemtime(ROOT_DIR . '/assets/js/app.js') ?>"></script>
 </body>
 </html>

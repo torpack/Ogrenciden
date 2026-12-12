@@ -100,6 +100,7 @@ require __DIR__ . '/includes/header.php';
     <section class="sonuclar">
         <div class="sonuc-ust">
             <div>
+                <span class="ust-etiket"><?= $kategori ? 'Kategori Seçkisi' : 'Kampüs Seçkisi' ?></span>
                 <h1 class="sonuc-baslik"><?= e($baslik) ?></h1>
                 <p class="sonuc-ozet">
                     <?php if ($q !== ''): ?>“<?= e($q) ?>” araması için <?php endif; ?>
@@ -120,11 +121,11 @@ require __DIR__ . '/includes/header.php';
                     <noscript><button type="submit" class="btn btn-koyu">Sırala</button></noscript>
                 </form>
                 <div class="gorunum-sec" role="group" aria-label="Görünüm">
-                    <button type="button" data-gorunum="liste" title="Liste görünümü" aria-label="Liste görünümü">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
-                    </button>
                     <button type="button" data-gorunum="galeri" title="Galeri görünümü" aria-label="Galeri görünümü">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+                    </button>
+                    <button type="button" data-gorunum="liste" title="Liste görünümü" aria-label="Liste görünümü">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
                     </button>
                 </div>
             </div>
@@ -143,7 +144,7 @@ require __DIR__ . '/includes/header.php';
             <div class="liste-baslik" aria-hidden="true">
                 <span></span><span>İlan Başlığı</span><span>Fiyat</span><span>İlan Tarihi</span>
             </div>
-            <div class="ilan-listesi gorunum-liste" id="ilan-listesi">
+            <div class="ilan-listesi gorunum-galeri" id="ilan-listesi">
                 <?php foreach ($ilanlar as $ilan): ?>
                     <?php require __DIR__ . '/includes/ilan-kart.php'; ?>
                 <?php endforeach; ?>

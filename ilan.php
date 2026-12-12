@@ -75,7 +75,10 @@ require __DIR__ . '/includes/header.php';
          data-kapak="<?= $gorseller ? e(gorsel_url($ilan['id'], $gorseller[0])) : '' ?>">
 
     <header class="detay-ust">
-        <h1><?= e($ilan['baslik']) ?></h1>
+        <div>
+            <span class="ust-etiket"><?= e(kategori_adi($ilan['kategori'])) ?></span>
+            <h1><?= e($ilan['baslik']) ?></h1>
+        </div>
         <?php if ($benim): ?><span class="rozet rozet-altin">Sizin ilanınız</span><?php endif; ?>
     </header>
     <?php if (($ilan['durum'] ?? 'aktif') === 'onay_bekliyor'): ?>
