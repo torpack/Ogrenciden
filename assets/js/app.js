@@ -51,6 +51,12 @@ const DEPO = {
         DEPO.yaz(ANAHTAR, liste.slice(0, 5));
     }
 
+    // Silinmiş/kaldırılmış ilan açıldıysa listeden çıkar
+    const yok = document.getElementById('ilan-yok');
+    if (yok && yok.dataset.id) {
+        DEPO.yaz(ANAHTAR, DEPO.oku(ANAHTAR, []).filter(i => i && i.id !== yok.dataset.id));
+    }
+
     // Ana sayfadaysak kenar çubuğunda göster
     const panel = document.getElementById('son-gezilenler');
     if (!panel) return;
@@ -108,6 +114,31 @@ const DEPO = {
         if (e.key === 'ArrowLeft') goster(secili - 1);
     });
 })();
+
+// ---------- AI değerlendirmesi bitene kadar durumu yokla ----------
+(function () {
+    const kutu = document.getElementById('ai-bekliyor');
+    if (!kutu) return;
+    let deneme = 0;
+    const zamanlayici = setInterval(async function () {
+        if (++deneme > 60) { clearInterval(zamanlayici); return; } // en fazla ~5 dk
+        try {
+            const r = await fetch('ai-durum.php?id=' + encodeURIComponent(kutu.dataset.id), { cache: 'no-store' });
+            const veri = await r.json();
+            if (veri.durum === 'hazir' || veri.durum === 'hata') {
+                clearInterval(zamanlayici);
+                location.reload();
+            }
+        } catch (e) { /* bir sonraki denemede tekrar */ }
+    }, 5000);
+})();
+
+// ---------- Yönetim paneli: silme gibi işlemlerde onay iste ----------
+document.querySelectorAll('form[data-onay]').forEach(function (form) {
+    form.addEventListener('submit', function (e) {
+        if (!confirm(form.dataset.onay)) e.preventDefault();
+    });
+});
 
 // ---------- İlan oluşturma: fotoğraf önizlemesi ----------
 (function () {

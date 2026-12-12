@@ -2,12 +2,20 @@
 require __DIR__ . '/includes/init.php';
 
 $ilan = ilan_getir((string)($_GET['id'] ?? ''));
+$ben  = mevcut_kullanici();
+
+// Yayından kaldırılmış ilanı sadece sahibi ve yöneticiler görebilir
+$yayinda = ($ilan['durum'] ?? 'aktif') === 'aktif';
+if ($ilan && !$yayinda && !admin_mi($ben) && ($ben['id'] ?? null) !== $ilan['sahip_id']) {
+    $ilan = null;
+}
+
 if (!$ilan) {
     http_response_code(404);
     $sayfa_basligi = 'İlan bulunamadı';
     require __DIR__ . '/includes/header.php';
     ?>
-    <div class="bos-durum">
+    <div class="bos-durum" id="ilan-yok" data-id="<?= e(gecerli_id((string)($_GET['id'] ?? '')) ? $_GET['id'] : '') ?>">
         <div class="bos-ikon">◇</div>
         <h2>İlan bulunamadı</h2>
         <p>Bu ilan kaldırılmış ya da hiç var olmamış olabilir.</p>
@@ -19,9 +27,34 @@ if (!$ilan) {
 }
 
 $sahip       = kullanici_bul_id($ilan['sahip_id']);
-$benim       = ($k = mevcut_kullanici()) && $k['id'] === $ilan['sahip_id'];
+$benim       = $ben && $ben['id'] === $ilan['sahip_id'];
+
+/* ---------- Şikayet gönderme ---------- */
+$sikayet_hatasi = '';
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['islem'] ?? '') === 'sikayet') {
+    csrf_dogrula();
+    $neden    = (string)($_POST['neden'] ?? '');
+    $aciklama = trim((string)($_POST['aciklama'] ?? ''));
+    if (!$ben) {
+        yonlendir('giris.php?donus=' . urlencode('/ilan.php?id=' . $ilan['id']));
+    } elseif ($benim) {
+        $sikayet_hatasi = 'Kendi ilanınızı şikayet edemezsiniz.';
+    } elseif (!isset(SIKAYET_NEDENLERI[$neden])) {
+        $sikayet_hatasi = 'Lütfen bir şikayet nedeni seçin.';
+    } elseif ($neden === 'diger' && mb_strlen($aciklama) < 10) {
+        $sikayet_hatasi = '"Diğer" için lütfen kısa bir açıklama yazın (en az 10 karakter).';
+    } elseif (sikayet_var_mi($ilan['id'], $ben['id'])) {
+        $sikayet_hatasi = 'Bu ilanı zaten şikayet ettiniz; yönetici inceleyecek.';
+    } else {
+        sikayet_ekle($ilan, $ben['id'], $neden, $aciklama);
+        flash('basari', 'Şikayetiniz alındı. Yöneticiler en kısa sürede inceleyecek.');
+        yonlendir('ilan.php?id=' . $ilan['id']);
+    }
+}
+$sikayet_etti = $ben && !$benim && sikayet_var_mi($ilan['id'], $ben['id']);
+$satici_puan  = satici_puani($ilan['sahip_id']);
 $gorseller   = $ilan['gorseller'] ?? [];
-$sahip_ilan  = count(ilanlar_sahibe_gore($ilan['sahip_id']));
+$sahip_ilan  = count(array_filter(ilanlar_sahibe_gore($ilan['sahip_id']), fn($i) => ($i['durum'] ?? 'aktif') === 'aktif'));
 
 $sayfa_basligi = $ilan['baslik'];
 require __DIR__ . '/includes/header.php';
@@ -45,6 +78,17 @@ require __DIR__ . '/includes/header.php';
         <h1><?= e($ilan['baslik']) ?></h1>
         <?php if ($benim): ?><span class="rozet rozet-altin">Sizin ilanınız</span><?php endif; ?>
     </header>
+    <?php if (($ilan['durum'] ?? 'aktif') === 'onay_bekliyor'): ?>
+        <div class="bildirim bildirim-uyari detay-uyari">Bu ilan yönetici onayı bekliyor. Onaylanınca yayına girecek; şu an sadece siz ve yöneticiler görebilir.</div>
+    <?php elseif (!$yayinda): ?>
+        <div class="bildirim bildirim-uyari detay-uyari">Bu ilan yayından kaldırıldı; sadece ilan sahibi ve yöneticiler görebilir.</div>
+    <?php endif; ?>
+    <?php if (admin_mi($ben)): ?>
+        <div class="admin-serit">
+            <span>Yönetici işlemleri</span>
+            <a href="admin.php?b=ilanlar&q=<?= e($ilan['id']) ?>" class="btn-mini">Bu ilanı panelde yönet →</a>
+        </div>
+    <?php endif; ?>
 
     <div class="detay-izgara">
         <!-- Galeri -->
@@ -83,8 +127,19 @@ require __DIR__ . '/includes/header.php';
                 <div><dt>İlan Tarihi</dt><dd><?= e(tarih_bicim($ilan['olusturma'])) ?></dd></div>
                 <div><dt>Kategori</dt><dd><?= e(kategori_adi($ilan['kategori'])) ?></dd></div>
                 <div><dt>Görsel</dt><dd><?= count($gorseller) ?: 'Yok' ?></dd></div>
-                <div><dt>Durum</dt><dd><span class="durum-nokta"></span>Yayında</dd></div>
+                <div><dt>Durum</dt><dd><?php if ($yayinda): ?><span class="durum-nokta"></span>Yayında<?php else: ?>Kaldırıldı<?php endif; ?></dd></div>
             </dl>
+            <?php $ai = $ilan['ai'] ?? null; ?>
+            <?php if (($ai['durum'] ?? '') === 'hazir'): ?>
+                <a href="#ai" class="ai-mini">
+                    <span class="ai-mini-baslik"><span class="ai-isaret">✦</span> AI Değerlendirmesi</span>
+                    <?php foreach (['Durum' => 'durum_puani', 'Fiyat' => 'fiyat_puani', 'Alınabilirlik' => 'alinabilirlik_puani'] as $et => $al): ?>
+                        <span class="ai-mini-satir"><span><?= $et ?></span><span class="yildizlar"><?= str_repeat('<span class="yildiz dolu">★</span>', (int)$ai[$al]) . str_repeat('<span class="yildiz">★</span>', 5 - (int)$ai[$al]) ?></span></span>
+                    <?php endforeach; ?>
+                </a>
+            <?php elseif (in_array($ai['durum'] ?? '', ['bekliyor', 'calisiyor'], true)): ?>
+                <a href="#ai" class="ai-mini ai-mini-bekliyor"><span class="ai-donen ai-donen-kucuk"></span> AI değerlendirmesi hazırlanıyor…</a>
+            <?php endif; ?>
         </div>
 
         <!-- Satıcı -->
@@ -99,8 +154,22 @@ require __DIR__ . '/includes/header.php';
                 </div>
             </div>
             <div class="satici-istatistik">
+                <span class="satici-puan">
+                    <?php if ($satici_puan['sayi']): ?>
+                        <?= yildiz_html($satici_puan['ortalama']) ?>
+                        <strong><?= e(number_format($satici_puan['ortalama'], 1, ',', '')) ?></strong>
+                        <span class="soluk">(<?= $satici_puan['sayi'] ?> değerlendirme)</span>
+                    <?php else: ?>
+                        <span class="soluk">Henüz değerlendirme yok</span>
+                    <?php endif; ?>
+                </span>
                 <span><strong><?= $sahip_ilan ?></strong> aktif ilan</span>
             </div>
+            <?php if ($sahip): ?>
+                <a href="satici.php?id=<?= e($sahip['id']) ?>" class="btn btn-cizgi btn-tam">
+                    <?= $benim ? 'Profilimi Gör' : 'Satıcı Profili ve Değerlendir' ?>
+                </a>
+            <?php endif; ?>
             <?php if ($benim): ?>
                 <a href="hesabim.php" class="btn btn-koyu btn-tam">İlanlarımı Yönet</a>
             <?php endif; ?>
@@ -108,6 +177,35 @@ require __DIR__ . '/includes/header.php';
                 <strong>Güvenli alışveriş</strong>
                 Ürünü görmeden ödeme yapmayın; buluşmayı kampüste, kalabalık bir yerde ayarlayın.
             </div>
+
+            <?php if (!$benim): ?>
+                <?php if ($sikayet_etti): ?>
+                    <p class="sikayet-bilgi">✓ Bu ilanı şikayet ettiniz; yönetici inceleyecek.</p>
+                <?php elseif (!$ben): ?>
+                    <a href="giris.php?donus=<?= e(urlencode('/ilan.php?id=' . $ilan['id'])) ?>" class="sikayet-ac">⚑ İlanı şikayet et</a>
+                <?php else: ?>
+                    <details class="sikayet" <?= $sikayet_hatasi ? 'open' : '' ?>>
+                        <summary class="sikayet-ac">⚑ İlanı şikayet et</summary>
+                        <form method="post" class="form sikayet-form">
+                            <?= csrf_alan() ?>
+                            <input type="hidden" name="islem" value="sikayet">
+                            <?php if ($sikayet_hatasi): ?><div class="bildirim bildirim-hata"><?= e($sikayet_hatasi) ?></div><?php endif; ?>
+                            <label class="alan">Neden
+                                <select name="neden" required>
+                                    <option value="">Seçin…</option>
+                                    <?php foreach (SIKAYET_NEDENLERI as $anahtar => $isim): ?>
+                                        <option value="<?= e($anahtar) ?>" <?= ($_POST['neden'] ?? '') === $anahtar ? 'selected' : '' ?>><?= e($isim) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </label>
+                            <label class="alan">Açıklama <small>(isteğe bağlı)</small>
+                                <textarea name="aciklama" rows="3" maxlength="1000" placeholder="Yöneticiye iletmek istediğiniz ayrıntı"><?= e((string)($_POST['aciklama'] ?? '')) ?></textarea>
+                            </label>
+                            <button type="submit" class="btn btn-koyu btn-tam">Şikayeti Gönder</button>
+                        </form>
+                    </details>
+                <?php endif; ?>
+            <?php endif; ?>
         </aside>
     </div>
 
@@ -115,5 +213,7 @@ require __DIR__ . '/includes/header.php';
         <div class="sekme-baslik"><span class="aktif">İlan Açıklaması</span></div>
         <div class="aciklama-metin"><?= nl2br(e($ilan['aciklama'])) ?></div>
     </section>
+
+    <?php require __DIR__ . '/includes/ai-bolum.php'; ?>
 </article>
 <?php require __DIR__ . '/includes/footer.php'; ?>

@@ -4,6 +4,9 @@ require __DIR__ . '/includes/init.php';
 $kullanici = giris_gerekli();
 $ilanlarim = ilanlar_sahibe_gore($kullanici['id']);
 $gorselli  = count(array_filter($ilanlarim, fn($i) => !empty($i['gorseller'])));
+$yayinda   = count(array_filter($ilanlarim, fn($i) => ($i['durum'] ?? 'aktif') === 'aktif'));
+$puanim    = satici_puani($kullanici['id']);
+$onay      = onay_durumu($kullanici);
 
 $sayfa_basligi = 'Hesabım';
 require __DIR__ . '/includes/header.php';
@@ -19,6 +22,15 @@ require __DIR__ . '/includes/header.php';
             <h2><?= e($kullanici['ad']) ?></h2>
             <p class="soluk"><?= e($kullanici['email']) ?></p>
             <p class="soluk kucuk">Üyelik: <?= e(tarih_bicim($kullanici['olusturma'])) ?></p>
+            <div class="profil-puan">
+                <?php if ($puanim['sayi']): ?>
+                    <?= yildiz_html($puanim['ortalama']) ?>
+                    <span><strong><?= e(number_format($puanim['ortalama'], 1, ',', '')) ?></strong> · <?= $puanim['sayi'] ?> değerlendirme</span>
+                <?php else: ?>
+                    <span class="soluk kucuk">Henüz değerlendirme yok</span>
+                <?php endif; ?>
+            </div>
+            <a href="satici.php?id=<?= e($kullanici['id']) ?>" class="kucuk">Herkese açık profilimi gör →</a>
         </section>
         <section class="panel">
             <h3 class="panel-baslik">Hesabım</h3>
@@ -31,8 +43,14 @@ require __DIR__ . '/includes/header.php';
     </aside>
 
     <section class="sonuclar">
+        <?php if ($onay['gerekli']): ?>
+            <div class="bildirim bildirim-uyari">
+                <strong>Yeni ilanlarınız yönetici onayından geçiyor.</strong>
+                Nedeni: <?= e(implode('; ', $onay['nedenler'])) ?>.
+            </div>
+        <?php endif; ?>
         <div class="istatistikler">
-            <div class="istatistik"><span>Aktif İlan</span><strong><?= count($ilanlarim) ?></strong></div>
+            <div class="istatistik"><span>Yayındaki İlan</span><strong><?= $yayinda ?></strong></div>
             <div class="istatistik"><span>Fotoğraflı İlan</span><strong><?= $gorselli ?></strong></div>
             <div class="istatistik"><span>Son İlan</span><strong class="kucuk-deger"><?= $ilanlarim ? e(tarih_bicim($ilanlarim[0]['olusturma'])) : '—' ?></strong></div>
         </div>

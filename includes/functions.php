@@ -122,7 +122,7 @@ function kullanici_bul_id(string $id): ?array
     return null;
 }
 
-function kullanici_ekle(string $ad, string $email, string $sifre): array
+function kullanici_ekle(string $ad, string $email, string $sifre, string $rol = 'uye'): array
 {
     $liste = kullanicilar();
     $kullanici = [
@@ -130,11 +130,41 @@ function kullanici_ekle(string $ad, string $email, string $sifre): array
         'ad'         => trim($ad),
         'email'      => mb_strtolower(trim($email)),
         'sifre_hash' => password_hash($sifre, PASSWORD_DEFAULT),
+        'rol'        => $rol,        // 'uye' | 'admin'
+        'engelli'    => false,       // engelli kullanıcı giriş yapamaz
         'olusturma'  => date('c'),
     ];
     $liste[] = $kullanici;
     json_yaz(USERS_FILE, $liste);
     return $kullanici;
+}
+
+/** Bir kullanıcının alanlarını günceller ($degisen: ['rol' => 'admin'] gibi) */
+function kullanici_guncelle(string $id, array $degisen): bool
+{
+    $liste = kullanicilar();
+    foreach ($liste as &$k) {
+        if ($k['id'] === $id) {
+            $k = array_merge($k, $degisen);
+            return json_yaz(USERS_FILE, $liste);
+        }
+    }
+    return false;
+}
+
+/** Kullanıcıyı ve ona ait tüm ilanları siler */
+function kullanici_sil(string $id): void
+{
+    foreach (ilanlar_sahibe_gore($id) as $ilan) {
+        ilan_sil($ilan['id']);
+    }
+    topluluk_kullanici_temizle($id);
+    json_yaz(USERS_FILE, array_values(array_filter(kullanicilar(), fn($k) => $k['id'] !== $id)));
+}
+
+function admin_mi(?array $k): bool
+{
+    return $k !== null && ($k['rol'] ?? 'uye') === 'admin';
 }
 
 /* ---------- Oturum ---------- */
@@ -145,6 +175,11 @@ function mevcut_kullanici(): ?array
     if ($k === false) {
         $id = $_SESSION['kullanici_id'] ?? null;
         $k = $id ? kullanici_bul_id($id) : null;
+        // Silinmiş ya da engellenmiş kullanıcının oturumu geçersiz sayılır
+        if ($id && (!$k || !empty($k['engelli']))) {
+            unset($_SESSION['kullanici_id']);
+            $k = null;
+        }
     }
     return $k;
 }
@@ -161,6 +196,17 @@ function giris_gerekli(): array
     if (!$k) {
         flash('uyari', 'Bu sayfa için giriş yapmalısınız.');
         yonlendir('giris.php?donus=' . urlencode($_SERVER['REQUEST_URI'] ?? 'index.php'));
+    }
+    return $k;
+}
+
+function admin_gerekli(): array
+{
+    $k = giris_gerekli();
+    if (!admin_mi($k)) {
+        http_response_code(403);
+        flash('hata', 'Bu sayfaya erişim yetkiniz yok.');
+        yonlendir('index.php');
     }
     return $k;
 }
@@ -202,6 +248,23 @@ function ilan_getir(string $id): ?array
     }
     return json_oku(ilan_dosyasi($id), null);
 }
+
+/** İlanı klasörü ve görselleriyle birlikte siler */
+function ilan_sil(string $id): bool
+{
+    if (!gecerli_id($id)) {
+        return false;
+    }
+    $klasor = ilan_klasoru($id);
+    foreach (glob(ilan_img_klasoru($id) . '/*') ?: [] as $dosya) {
+        unlink($dosya);
+    }
+    @rmdir(ilan_img_klasoru($id));
+    @unlink(ilan_dosyasi($id));
+    return @rmdir($klasor);
+}
+
+const ILAN_DURUMLARI = ['aktif' => 'Yayında', 'onay_bekliyor' => 'Onay bekliyor', 'kaldirildi' => 'Kaldırıldı'];
 
 /** Tüm ilanlar, en yeni başta */
 function ilanlar_tumu(): array

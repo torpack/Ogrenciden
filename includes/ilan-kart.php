@@ -22,6 +22,9 @@ $kapak = $ilan['gorseller'][0] ?? null;
     <div class="ilan-bilgi">
         <h2 class="ilan-baslik"><?= e($ilan['baslik']) ?></h2>
         <span class="ilan-kategori"><?= e(kategori_adi($ilan['kategori'])) ?></span>
+        <?php $kd = $ilan['durum'] ?? 'aktif'; if ($kd !== 'aktif'): ?>
+            <span class="durum-rozet durum-<?= e($kd) ?>"><?= e(ILAN_DURUMLARI[$kd] ?? $kd) ?></span>
+        <?php endif; ?>
     </div>
     <div class="ilan-fiyat"><?= e(fiyat_goster($ilan)) ?></div>
     <div class="ilan-tarih"><?= e(tarih_bicim($ilan['olusturma'])) ?></div>

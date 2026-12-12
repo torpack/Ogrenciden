@@ -1,3 +1,10 @@
 # Çalışma verisi (kullanıcılar ve ilanlar)
 data/users.json
+data/sikayetler.json
+data/degerlendirmeler.json
 data/ilanlar/*/
+data/*.txt
+data/*.log
+
+# Yerel ayarlar (API anahtarı)
+config.local.php

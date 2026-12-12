@@ -20,12 +20,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $sifre = (string)($_POST['sifre'] ?? '');
 
     $kullanici = kullanici_bul_email($email);
-    if ($kullanici && password_verify($sifre, $kullanici['sifre_hash'])) {
+    if (!$kullanici || !password_verify($sifre, $kullanici['sifre_hash'])) {
+        $hata = 'E-posta veya şifre hatalı.';
+    } elseif (!empty($kullanici['engelli'])) {
+        $hata = 'Hesabınız yönetici tarafından engellenmiş.';
+    } else {
         giris_yap($kullanici);
         flash('basari', 'Tekrar hoş geldin, ' . $kullanici['ad'] . '!');
         yonlendir($donus);
     }
-    $hata = 'E-posta veya şifre hatalı.';
 }
 
 $sayfa_basligi = 'Giriş Yap';

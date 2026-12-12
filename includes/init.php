@@ -25,6 +25,8 @@ const KATEGORILER = [
 ];
 
 require_once __DIR__ . '/functions.php';
+require_once __DIR__ . '/ai.php';
+require_once __DIR__ . '/topluluk.php';
 
 // Veri klasörleri yoksa oluştur
 foreach ([DATA_DIR, ILAN_DIR] as $dir) {

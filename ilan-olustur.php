@@ -2,6 +2,7 @@
 require __DIR__ . '/includes/init.php';
 
 $kullanici = giris_gerekli();
+$onay      = onay_durumu($kullanici); // düşük puan / şikayet -> yönetici onayı gerekir
 
 $hatalar = [];
 $v = ['baslik' => '', 'aciklama' => '', 'fiyat' => '', 'kategori' => ''];
@@ -35,12 +36,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'aciklama'  => $v['aciklama'],
             'fiyat'     => round((float)$fiyat, 2),
             'kategori'  => $v['kategori'],
-            'durum'     => 'aktif',
+            'durum'     => $onay['gerekli'] ? 'onay_bekliyor' : 'aktif',
             'gorseller' => gorselleri_kaydet($id, $gorsel['dosyalar']), // data/ilanlar/<id>/img/
             'olusturma' => date('c'),
         ];
         ilan_kaydet($ilan);
-        flash('basari', 'İlanınız yayınlandı.');
+        if (ai_aktif()) {
+            ai_arkaplan_baslat($ilan['id']); // değerlendirme arka planda, sayfa beklemez
+        }
+        $mesaj = $onay['gerekli'] ? 'İlanınız alındı ve yönetici onayına gönderildi. Onaylanınca yayına girecek.' : 'İlanınız yayınlandı.';
+        flash($onay['gerekli'] ? 'uyari' : 'basari', $mesaj . (ai_aktif() ? ' AI değerlendirmesi birkaç saniye içinde eklenecek.' : ''));
         yonlendir('ilan.php?id=' . $ilan['id']);
     }
 }
@@ -57,6 +62,13 @@ require __DIR__ . '/includes/header.php';
         <h1>Yeni İlan Ver</h1>
         <p>İlanın birkaç saniye içinde yayına girer. Net fotoğraflar ve detaylı açıklama daha hızlı satar.</p>
     </header>
+
+    <?php if ($onay['gerekli']): ?>
+        <div class="bildirim bildirim-uyari">
+            <strong>İlanlarınız yönetici onayından geçecek.</strong>
+            Nedeni: <?= e(implode('; ', $onay['nedenler'])) ?>. İlanınız onaylanana kadar sadece siz ve yöneticiler görebilir.
+        </div>
+    <?php endif; ?>
 
     <?php foreach ($hatalar as $h): ?>
         <div class="bildirim bildirim-hata"><?= e($h) ?></div>

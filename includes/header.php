@@ -22,6 +22,7 @@ $secili_kat = (string)($_GET['kategori'] ?? '');
         <span>Öğrenciden öğrenciye · güvenli ikinci el</span>
         <nav>
             <?php if ($k): ?>
+                <?php if (admin_mi($k)): ?><a href="admin.php" class="serit-admin">Yönetim Paneli</a><?php endif; ?>
                 <a href="hesabim.php">Hesabım</a>
                 <a href="cikis.php">Çıkış Yap</a>
             <?php else: ?>
