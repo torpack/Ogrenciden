@@ -114,7 +114,7 @@ function ai_ilan_metni(array $ilan, int $gorsel_sayisi): string
 {
     return "<ilan>\n"
         . 'Başlık: ' . $ilan['baslik'] . "\n"
-        . 'Kategori: ' . kategori_adi($ilan['kategori']) . "\n"
+        . 'Kategori: ' . kategori_yolu($ilan) . "\n"
         . 'İstenen fiyat: ' . fiyat_goster($ilan) . "\n"
         . "Satıcının açıklaması:\n" . $ilan['aciklama'] . "\n"
         . "</ilan>\n"

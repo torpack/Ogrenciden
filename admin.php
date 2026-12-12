@@ -239,7 +239,7 @@ function islem_butonu(string $islem, string $id, string $yazi, string $sinif = '
                 </a>
                 <div class="onay-bilgi">
                     <a href="ilan.php?id=<?= e($i['id']) ?>" class="tablo-baslik"><?= e($i['baslik']) ?></a>
-                    <span class="tablo-alt"><?= e(kategori_adi($i['kategori'])) ?> · <?= e(fiyat_goster($i)) ?> · <?= e(tarih_bicim($i['olusturma'], true)) ?></span>
+                    <span class="tablo-alt"><?= e(kategori_yolu($i, ' · ')) ?> · <?= e(fiyat_goster($i)) ?> · <?= e(tarih_bicim($i['olusturma'], true)) ?></span>
                     <p class="onay-aciklama"><?= e(mb_strimwidth($i['aciklama'], 0, 220, '…')) ?></p>
                     <div class="onay-satici">
                         <a href="satici.php?id=<?= e($i['sahip_id']) ?>"><strong><?= e($sahip['ad'] ?? 'Silinmiş kullanıcı') ?></strong></a>
@@ -325,7 +325,7 @@ function islem_butonu(string $islem, string $id, string $yazi, string $sinif = '
                     <tr>
                         <td>
                             <a href="ilan.php?id=<?= e($i['id']) ?>" class="tablo-baslik"><?= e($i['baslik']) ?></a>
-                            <span class="tablo-alt">#<?= e($i['id']) ?> · <?= e(kategori_adi($i['kategori'])) ?> · <?= count($i['gorseller'] ?? []) ?> foto</span>
+                            <span class="tablo-alt">#<?= e($i['id']) ?> · <?= e(kategori_yolu($i, ' · ')) ?> · <?= count($i['gorseller'] ?? []) ?> foto</span>
                         </td>
                         <td><?= e($ad_haritasi[$i['sahip_id']] ?? 'Silinmiş kullanıcı') ?></td>
                         <td class="kalin"><?= e(fiyat_goster($i)) ?></td>

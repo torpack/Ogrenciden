@@ -63,6 +63,9 @@ require __DIR__ . '/includes/header.php';
 <nav class="kirinti" aria-label="Konum">
     <a href="index.php">Ana Sayfa</a><span>›</span>
     <a href="index.php?kategori=<?= e($ilan['kategori']) ?>"><?= e(kategori_adi($ilan['kategori'])) ?></a><span>›</span>
+    <?php if (alt_kategori_adi($ilan['kategori'], $ilan['alt_kategori'] ?? '') !== ''): ?>
+        <a href="index.php?kategori=<?= e($ilan['kategori']) ?>&amp;alt=<?= e($ilan['alt_kategori']) ?>"><?= e(alt_kategori_adi($ilan['kategori'], $ilan['alt_kategori'])) ?></a><span>›</span>
+    <?php endif; ?>
     <span><?= e($ilan['baslik']) ?></span>
 </nav>
 
@@ -76,7 +79,7 @@ require __DIR__ . '/includes/header.php';
 
     <header class="detay-ust">
         <div>
-            <span class="ust-etiket"><?= e(kategori_adi($ilan['kategori'])) ?></span>
+            <span class="ust-etiket"><?= e(kategori_yolu($ilan)) ?></span>
             <h1><?= e($ilan['baslik']) ?></h1>
         </div>
         <?php if ($benim): ?><span class="rozet rozet-altin">Sizin ilanınız</span><?php endif; ?>
@@ -128,7 +131,7 @@ require __DIR__ . '/includes/header.php';
             <dl class="bilgi-tablo">
                 <div><dt>İlan No</dt><dd class="ilan-no"><?= e($ilan['id']) ?></dd></div>
                 <div><dt>İlan Tarihi</dt><dd><?= e(tarih_bicim($ilan['olusturma'])) ?></dd></div>
-                <div><dt>Kategori</dt><dd><?= e(kategori_adi($ilan['kategori'])) ?></dd></div>
+                <div><dt>Kategori</dt><dd><?= e(kategori_yolu($ilan)) ?></dd></div>
                 <div><dt>Görsel</dt><dd><?= count($gorseller) ?: 'Yok' ?></dd></div>
                 <div><dt>Durum</dt><dd><?php if ($yayinda): ?><span class="durum-nokta"></span>Yayında<?php else: ?>Kaldırıldı<?php endif; ?></dd></div>
             </dl>

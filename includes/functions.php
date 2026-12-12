@@ -420,6 +420,57 @@ function kategori_sayilari(array $ilanlar): array
     return $sayilar;
 }
 
+function alt_kategori_adi(string $kategori, string $alt): string
+{
+    return ALT_KATEGORILER[$kategori][$alt] ?? '';
+}
+
+/** "Elektronik › Telefon" (alt kategori yoksa sadece ana kategori) */
+function kategori_yolu(array $ilan, string $ayrac = ' › '): string
+{
+    $alt = alt_kategori_adi($ilan['kategori'] ?? '', $ilan['alt_kategori'] ?? '');
+    return kategori_adi($ilan['kategori'] ?? '') . ($alt !== '' ? $ayrac . $alt : '');
+}
+
+/**
+ * İlanı olan kategoriler ve alt kategorileri, ilan sayılarıyla, çoktan aza.
+ * Alt kategorisi seçilmemiş (eski) ilanlar '' anahtarında toplanır.
+ * Dönüş: [kategori => ['toplam' => n, 'altlar' => [alt => n]]]
+ */
+function kategori_agaci(array $ilanlar): array
+{
+    $agac = [];
+    foreach ($ilanlar as $i) {
+        $k = $i['kategori'] ?? '';
+        if (!isset(KATEGORILER[$k])) continue;
+        $a = $i['alt_kategori'] ?? '';
+        if (!isset(ALT_KATEGORILER[$k][$a])) $a = '';
+        $agac[$k] ??= ['toplam' => 0, 'altlar' => []];
+        $agac[$k]['toplam']++;
+        $agac[$k]['altlar'][$a] = ($agac[$k]['altlar'][$a] ?? 0) + 1;
+    }
+    foreach ($agac as &$d) {
+        uksort($d['altlar'], fn($x, $y) => ($x === '') <=> ($y === '') ?: $d['altlar'][$y] <=> $d['altlar'][$x]);
+    }
+    unset($d);
+    uasort($agac, fn($x, $y) => $y['toplam'] <=> $x['toplam']);
+    return $agac;
+}
+
+/** Kategori ikonu (<i> etiketi). Alt kategori ikonu yoksa ana kategorininki, o da yoksa genel ikon. */
+function kategori_ikon(string $kategori, string $alt = ''): string
+{
+    $ad = ($alt !== '' ? KATEGORI_IKONLARI[$kategori . '/' . $alt] ?? null : null)
+        ?? KATEGORI_IKONLARI[$kategori] ?? 'dots-three-circle';
+    return '<i class="ph-light ph-' . e($ad) . '" aria-hidden="true"></i>';
+}
+
+/** Logo işareti (satır içi SVG). Rengini kapsayıcının "color" değerinden alır; zemini CSS verir. */
+function logo_glif(): string
+{
+    return '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="7"><path d="M30 22A12.5 12.5 0 0 0 30 47"/><path d="M34 28A12.5 12.5 0 0 1 34 53"/></g><g fill="currentColor"><circle cx="23.5" cy="12.5" r="3.7"/><circle cx="40.5" cy="17.5" r="3.7"/></g></svg>';
+}
+
 /** Mevcut sorgu parametrelerini koruyarak bağlantı üret; null değer parametreyi kaldırır */
 function url_ile(array $degisen, string $sayfa = 'index.php'): string
 {

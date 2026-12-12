@@ -5,7 +5,7 @@ $kullanici = giris_gerekli();
 $onay      = onay_durumu($kullanici); // düşük puan / şikayet -> yönetici onayı gerekir
 
 $hatalar = [];
-$v = ['baslik' => '', 'aciklama' => '', 'fiyat' => '', 'kategori' => ''];
+$v = ['baslik' => '', 'aciklama' => '', 'fiyat' => '', 'kategori' => ''];   // kategori: "ana/alt", örn. elektronik/telefon
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // Form, PHP'nin post_max_size sınırını aşarsa $_POST ve $_FILES boş gelir
@@ -18,11 +18,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $v[$alan] = trim((string)($_POST[$alan] ?? ''));
     }
     $fiyat = str_replace(',', '.', $v['fiyat']);
+    [$ana_kat, $alt_kat] = array_pad(explode('/', $v['kategori'], 2), 2, '');
 
     if (mb_strlen($v['baslik']) < 3 || mb_strlen($v['baslik']) > 100) $hatalar[] = 'Başlık 3-100 karakter olmalı.';
     if (mb_strlen($v['aciklama']) < 10)                                $hatalar[] = 'Açıklama en az 10 karakter olmalı.';
     if (!is_numeric($fiyat) || (float)$fiyat < 0)                      $hatalar[] = 'Geçerli bir fiyat girin.';
-    if (!array_key_exists($v['kategori'], KATEGORILER))                $hatalar[] = 'Bir kategori seçin.';
+    if (!isset(ALT_KATEGORILER[$ana_kat][$alt_kat]))                   $hatalar[] = 'Bir kategori seçin.';
 
     $gorsel = gorselleri_dogrula($_FILES['gorseller'] ?? []);
     $hatalar = array_merge($hatalar, $gorsel['hatalar']);
@@ -35,7 +36,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'baslik'    => $v['baslik'],
             'aciklama'  => $v['aciklama'],
             'fiyat'     => round((float)$fiyat, 2),
-            'kategori'  => $v['kategori'],
+            'kategori'     => $ana_kat,
+            'alt_kategori' => $alt_kat,
             'durum'     => $onay['gerekli'] ? 'onay_bekliyor' : 'aktif',
             'gorseller' => gorselleri_kaydet($id, $gorsel['dosyalar']), // data/ilanlar/<id>/img/
             'olusturma' => date('c'),
@@ -87,7 +89,11 @@ require __DIR__ . '/includes/header.php';
                     <select name="kategori" required>
                         <option value="">Seçin…</option>
                         <?php foreach (KATEGORILER as $anahtar => $isim): ?>
-                            <option value="<?= e($anahtar) ?>" <?= $v['kategori'] === $anahtar ? 'selected' : '' ?>><?= e($isim) ?></option>
+                            <optgroup label="<?= e($isim) ?>">
+                                <?php foreach (ALT_KATEGORILER[$anahtar] as $alt => $alt_isim): $deger = $anahtar . '/' . $alt; ?>
+                                    <option value="<?= e($deger) ?>" <?= $v['kategori'] === $deger ? 'selected' : '' ?>><?= e($alt_isim) ?></option>
+                                <?php endforeach; ?>
+                            </optgroup>
                         <?php endforeach; ?>
                     </select>
                 </label>
