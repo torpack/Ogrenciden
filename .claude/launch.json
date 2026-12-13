@@ -4,7 +4,7 @@
     {
       "name": "ogrenciden",
       "runtimeExecutable": "php",
-      "runtimeArgs": ["-S", "127.0.0.1:8000", "router.php"],
+      "runtimeArgs": ["-S", "0.0.0.0:8000", "router.php"],
       "port": 8000
     }
   ]

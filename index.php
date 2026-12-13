@@ -29,7 +29,7 @@ $sayilar = kategori_sayilari($tum_ilanlar);
 $ilanlar = array_filter($tum_ilanlar, function ($i) use ($q, $kategori, $alt, $min, $max) {
     if ($kategori && $i['kategori'] !== $kategori) return false;
     if ($alt && ($i['alt_kategori'] ?? '') !== $alt) return false;
-    if ($q !== '' && mb_stripos($i['baslik'] . ' ' . $i['aciklama'] . ' ' . $i['id'], $q) === false) return false;
+    if ($q !== '' && !ilan_aramaya_uyar($i, $q)) return false;   // başlık, açıklama, kategori ve eş anlamlılar
     if (is_numeric($min) && $i['fiyat'] < (float)$min) return false;
     if (is_numeric($max) && $i['fiyat'] > (float)$max) return false;
     return true;
@@ -67,7 +67,19 @@ if ($acilis) {
         $sahne_kategoriler[] = ['ad' => $isim, 'kisa' => explode(' ', $isim)[0], 'sayi' => $sayilar[$anahtar]];
     }
 
-    $ornek_ilan = $gorselli[0] ?? null;
+    // Telefondaki örnek ilan: tüm görselli ilanlardan rastgele; 10 sn'de bir JS ile değişir (assets/js/donen-ilan.js)
+    $donen_havuz = $gorselli;
+    shuffle($donen_havuz);
+    $donen_havuz = array_slice($donen_havuz, 0, 40);
+    $ornek_ilan  = $donen_havuz[0] ?? null;
+    $donen_json  = array_map(fn($i) => [
+        'id' => $i['id'],
+        'u'  => gorsel_url($i['id'], $i['gorseller'][0]),
+        'b'  => $i['baslik'],
+        'f'  => fiyat_goster($i),
+        'e'  => yeni_ilan_mi($i) ? 'Yeni ilan' : kategori_yolu($i, ' · '),
+        'z'  => gecen_sure($i['olusturma']),
+    ], $donen_havuz);
 
     $ai_ilan = null;
     foreach ($yeniden_eskiye as $i) {
@@ -82,7 +94,7 @@ if ($acilis) {
         'kategoriler' => $sahne_kategoriler,
     ];
     $tam_genislik   = true;
-    $ek_scriptler   = ['assets/js/cam.js', 'assets/js/tanitim.js'];
+    $ek_scriptler   = ['assets/js/cam.js', 'assets/js/tanitim.js', 'assets/js/donen-ilan.js'];
 }
 
 $sayfa_basligi = $acilis ? 'Kampüsün ikinci el pazarı' : $baslik;
@@ -110,13 +122,13 @@ $bos_yildiz = fn() => '<span class="yildizlar">' . str_repeat('<span class="yild
         <!-- Cam merceğin içindeki arayüz: adım 1 ilan, 2 yapay zekâ, 3 güven -->
         <div class="mercek-icerik" id="mercek-icerik" aria-hidden="true">
             <div class="mercek-katman" data-adim="1">
-                <div class="mini-ilan">
-                    <div class="mini-ilan-ust"><span>Yeni ilan</span><span>9:41</span></div>
+                <div class="mini-ilan" id="donen-ilan" data-ilanlar="<?= e(json_encode($donen_json ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>">
+                    <div class="mini-ilan-ust"><span class="mini-ilan-etiket"><?= e($ornek_ilan ? (yeni_ilan_mi($ornek_ilan) ? 'Yeni ilan' : kategori_yolu($ornek_ilan, ' · ')) : 'Yeni ilan') ?></span><span class="mini-ilan-zaman"><?= e($ornek_ilan ? gecen_sure($ornek_ilan['olusturma']) : 'Az önce') ?></span></div>
                     <div class="mini-ilan-gorsel"<?php if ($ornek_ilan): ?> style="background-image:url('<?= e(gorsel_url($ornek_ilan['id'], $ornek_ilan['gorseller'][0])) ?>')"<?php endif; ?>></div>
                     <div class="mini-ilan-baslik"><?= e($ornek_ilan['baslik'] ?? 'Calculus, 8. baskı') ?></div>
                     <div class="mini-ilan-fiyat"><?= e($ornek_ilan ? fiyat_goster($ornek_ilan) : '350 ₺') ?></div>
                     <span class="mini-ilan-yayinda">Yayında</span>
-                    <div class="mini-ilan-btn">İlanı gör</div>
+                    <a class="mini-ilan-btn" tabindex="-1" href="<?= $ornek_ilan ? 'ilan.php?id=' . e($ornek_ilan['id']) : 'index.php?tum=1' ?>">İlanı gör</a>
                 </div>
             </div>
             <div class="mercek-katman mini-ai" data-adim="2">
@@ -254,9 +266,26 @@ $bos_yildiz = fn() => '<span class="yildizlar">' . str_repeat('<span class="yild
     <?php elseif ($kategori): ?><span>›</span><span><?= e(kategori_adi($kategori)) ?></span><?php endif; ?>
 </nav>
 
+<!-- Mobil: yatay kaydırılan kategori çipleri (seçili kategoride alt kategoriler) -->
+<nav class="mobil-kategoriler" aria-label="Kategoriler">
+    <?php if ($kategori): ?>
+        <a href="<?= e(url_ile(['kategori' => null, 'alt' => null, 'tum' => 1])) ?>" class="cip cip-geri"><i class="ph-light ph-x" aria-hidden="true"></i><?= e(kategori_adi($kategori)) ?></a>
+        <a href="<?= e(url_ile(['alt' => null])) ?>" class="cip<?= !$alt ? ' aktif' : '' ?>">Tümü <span><?= $sayilar[$kategori] ?></span></a>
+        <?php foreach (ALT_KATEGORILER[$kategori] as $alt_anahtar => $alt_isim): $n = $agac[$kategori]['altlar'][$alt_anahtar] ?? 0; if (!$n && $alt !== $alt_anahtar) continue; ?>
+            <a href="<?= e(url_ile(['alt' => $alt_anahtar])) ?>" class="cip<?= $alt === $alt_anahtar ? ' aktif' : '' ?>"><?= kategori_ikon($kategori, $alt_anahtar) ?><?= e($alt_isim) ?> <span><?= $n ?></span></a>
+        <?php endforeach; ?>
+    <?php else: ?>
+        <a href="<?= e(url_ile(['kategori' => null, 'alt' => null])) ?>" class="cip aktif">Tümü <span><?= count($tum_ilanlar) ?></span></a>
+        <?php foreach (KATEGORILER as $anahtar => $isim): ?>
+            <a href="<?= e(url_ile(['kategori' => $anahtar, 'alt' => null])) ?>" class="cip"><?= kategori_ikon($anahtar) ?><?= e($isim) ?> <span><?= $sayilar[$anahtar] ?></span></a>
+        <?php endforeach; ?>
+    <?php endif; ?>
+</nav>
+
 <div class="duzen">
     <!-- Kenar çubuğu -->
-    <aside class="kenar">
+    <aside class="kenar" id="kenar" aria-label="Filtreler">
+        <div class="kenar-ust"><strong>Filtreler</strong><button type="button" class="kenar-kapat" data-filtre-kapat aria-label="Kapat"><i class="ph-light ph-x" aria-hidden="true"></i></button></div>
         <section class="panel">
             <h3 class="panel-baslik">Kategoriler</h3>
             <ul class="kategori-listesi">
@@ -324,6 +353,7 @@ $bos_yildiz = fn() => '<span class="yildizlar">' . str_repeat('<span class="yild
                 </p>
             </div>
             <div class="sonuc-araclar">
+                <button type="button" class="filtre-ac" data-filtre-ac aria-controls="kenar"><i class="ph-light ph-sliders-horizontal" aria-hidden="true"></i>Filtrele<?php if ($min !== '' || $max !== ''): ?><span class="filtre-nokta"></span><?php endif; ?></button>
                 <form method="get" class="sirala">
                     <?php foreach (['q' => $q, 'kategori' => $kategori, 'alt' => $alt, 'min' => $min, 'max' => $max] as $ad => $deger): ?>
                         <?php if ($deger !== ''): ?><input type="hidden" name="<?= $ad ?>" value="<?= e($deger) ?>"><?php endif; ?>

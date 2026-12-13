@@ -1,0 +1,22 @@
+{
+  "name": "Öğrenciden · Kampüsün ikinci el pazarı",
+  "short_name": "Öğrenciden",
+  "description": "Öğrenciden öğrenciye ikinci el alışveriş.",
+  "lang": "tr",
+  "start_url": "index.php?tum=1",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f2ee",
+  "theme_color": "#f3f2ee",
+  "icons": [
+    { "src": "assets/img/ikon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/img/ikon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/img/ikon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "assets/img/logo-isaret.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "İlan ver", "url": "ilan-olustur.php", "icons": [{ "src": "assets/img/ikon-192.png", "sizes": "192x192" }] },
+    { "name": "Mesajlar", "url": "mesajlar.php", "icons": [{ "src": "assets/img/ikon-192.png", "sizes": "192x192" }] }
+  ]
+}

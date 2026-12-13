@@ -96,9 +96,10 @@ const KATEGORI_IKONLARI = [
 require_once __DIR__ . '/functions.php';
 require_once __DIR__ . '/ai.php';
 require_once __DIR__ . '/topluluk.php';
+require_once __DIR__ . '/sohbet.php';
 
 // Veri klasörleri yoksa oluştur
-foreach ([DATA_DIR, ILAN_DIR] as $dir) {
+foreach ([DATA_DIR, ILAN_DIR, SOHBET_DIR] as $dir) {
     if (!is_dir($dir)) {
         mkdir($dir, 0775, true);
     }

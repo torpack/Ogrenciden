@@ -221,12 +221,18 @@
     }
     function kare(i) {
         if (mobil) {
-            const cy = H * .67;
+            // Mercek, üstteki metin ile alttaki yüzen menü arasındaki boşluğa sığar
+            // (≤760px'te alt menü 62px + 10px boşluk + güvenli alan; üstüne 24px nefes payı)
+            const ust = H * .4;
+            const alt = H - (W <= 760 ? 96 : 24);
+            const bos = Math.max(160, alt - ust);
+            const cy = ust + bos / 2;
+            const yuvarlak = Math.min(W * .62, bos * .8);
             return [
                 acilisKare(18, 20, 34),
-                { x: W / 2, y: cy, w: Math.min(W * .64, 280), h: Math.min(H * .5, 460), r: 40, ton: .52 },
-                { x: W / 2, y: cy, w: Math.min(W * .88, 380), h: Math.min(H * .38, 300), r: 30, ton: .55 },
-                { x: W / 2, y: cy, w: Math.min(W * .62, H * .36), h: Math.min(W * .62, H * .36), r: 999, ton: .72 },
+                { x: W / 2, y: cy, w: Math.min(W * .64, 280), h: Math.min(bos, 460), r: 40, ton: .52 },
+                { x: W / 2, y: cy, w: Math.min(W * .88, 380), h: Math.min(bos * .8, 300), r: 30, ton: .55 },
+                { x: W / 2, y: cy, w: yuvarlak, h: yuvarlak, r: 999, ton: .72 },
             ][i];
         }
         const sag = W * .7;
@@ -264,6 +270,7 @@
         katmanlar.forEach(el => {
             const op = 1 - yumusak(.12, .4, Math.abs(s - +el.dataset.adim));
             el.style.opacity = op.toFixed(3);
+            el.style.pointerEvents = op > .6 ? 'auto' : 'none';
             el.style.transform = `scale(${(.95 + op * .05).toFixed(3)})`;
         });
         const dolum = yumusak(1.6, 2.1, s);

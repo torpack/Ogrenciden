@@ -166,3 +166,44 @@ document.querySelectorAll('form[data-onay]').forEach(function (form) {
         });
     });
 })();
+
+// ---------- Mobil: alttan açılan filtre paneli ----------
+(function () {
+    const kenar = document.getElementById('kenar');
+    if (!kenar) return;
+    const ac = (acik) => {
+        document.body.classList.toggle('filtre-acik', acik);
+        kenar.setAttribute('aria-modal', acik ? 'true' : 'false');
+    };
+    document.querySelectorAll('[data-filtre-ac]').forEach(b => b.addEventListener('click', () => ac(true)));
+    document.querySelectorAll('[data-filtre-kapat]').forEach(b => b.addEventListener('click', () => ac(false)));
+    // Panelin dışına dokununca kapan
+    document.addEventListener('click', (e) => {
+        if (document.body.classList.contains('filtre-acik') && !kenar.contains(e.target) && !e.target.closest('[data-filtre-ac]')) ac(false);
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') ac(false); });
+})();
+
+// ---------- Mobil: geri butonu (siteden gelindiyse tarayıcı geçmişine döner) ----------
+document.querySelectorAll('[data-geri]').forEach(function (a) {
+    a.addEventListener('click', function (e) {
+        try {
+            if (document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1) {
+                e.preventDefault();
+                history.back();
+            }
+        } catch (_) { /* geçersiz referrer: bağlantı normal çalışır */ }
+    });
+});
+// ---------- Mobil galeri: kaydırdıkça alttaki noktalar ----------
+(function () {
+    const kutu = document.getElementById('galeri-kaydir');
+    if (!kutu) return;
+    const serit = kutu.querySelector('.galeri-serit');
+    const noktalar = kutu.querySelectorAll('.galeri-noktalar span');
+    if (!noktalar.length) return;
+    serit.addEventListener('scroll', function () {
+        const i = Math.round(serit.scrollLeft / serit.clientWidth);
+        noktalar.forEach((n, j) => n.classList.toggle('aktif', i === j));
+    }, { passive: true });
+})();

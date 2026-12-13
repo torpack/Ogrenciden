@@ -3,6 +3,7 @@ data/users.json
 data/sikayetler.json
 data/degerlendirmeler.json
 data/ilanlar/*/
+data/sohbetler/
 data/*.txt
 data/*.log
 

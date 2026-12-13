@@ -159,6 +159,7 @@ function kullanici_sil(string $id): void
         ilan_sil($ilan['id']);
     }
     topluluk_kullanici_temizle($id);
+    sohbet_kullanici_temizle($id);
     json_yaz(USERS_FILE, array_values(array_filter(kullanicilar(), fn($k) => $k['id'] !== $id)));
 }
 
@@ -390,6 +391,113 @@ function tarih_bicim(string $iso, bool $saat = false): string
     $t = strtotime($iso);
     $s = date('j', $t) . ' ' . AYLAR[(int)date('n', $t) - 1] . ' ' . date('Y', $t);
     return $saat ? $s . ', ' . date('H:i', $t) : $s;
+}
+
+/** Geçen süre: "Az önce", "5 dk önce", "3 saat önce", "Dün", "4 gün önce", "2 hafta önce", sonra tarih */
+function gecen_sure(string $iso): string
+{
+    $fark = time() - strtotime($iso);
+    if ($fark < 60)          return 'Az önce';
+    if ($fark < 3600)        return intdiv($fark, 60) . ' dk önce';
+    if ($fark < 86400)       return intdiv($fark, 3600) . ' saat önce';
+    if ($fark < 2 * 86400)   return 'Dün';
+    if ($fark < 7 * 86400)   return intdiv($fark, 86400) . ' gün önce';
+    if ($fark < 30 * 86400)  return intdiv($fark, 7 * 86400) . ' hafta önce';
+    return tarih_bicim($iso);
+}
+
+/** İlan son 48 saatte mi verildi */
+function yeni_ilan_mi(array $ilan): bool
+{
+    return time() - strtotime($ilan['olusturma'] ?? '1970-01-01') < 2 * 86400;
+}
+
+/* ---------- Arama ----------
+   Başlık ve açıklamaya ek olarak ilanın kategori / alt kategori adlarında ve
+   aşağıdaki eş anlamlılarda da arar: "araba" yazınca Otomobil ilanları çıkar.
+   Türkçe harf ve büyük/küçük farkı yok sayılır (Çanta = canta, IŞIK = ışık = isik). */
+const ARAMA_ESANLAMLILAR = [
+    'kitap'                 => 'kitap kitaplar yayın',
+    'kitap/ders-kitabi'     => 'ders kitabı ders kitabi textbook',
+    'kitap/ders-notu'       => 'not notlar ders notu özet slayt',
+    'kitap/sinav'           => 'sınav yks kpss ales yds test soru bankası deneme',
+    'kitap/roman'           => 'roman hikaye edebiyat şiir',
+    'kitap/yabanci-dil'     => 'ingilizce almanca dil english grammar sözlük',
+    'elektronik'            => 'elektronik teknoloji cihaz',
+    'elektronik/telefon'    => 'telefon cep iphone samsung xiaomi android akıllı telefon',
+    'elektronik/bilgisayar' => 'bilgisayar laptop notebook dizüstü masaüstü pc macbook monitör ekran kartı',
+    'elektronik/tablet'     => 'tablet ipad',
+    'elektronik/ses'        => 'kulaklık hoparlör airpods bluetooth ses sistemi',
+    'elektronik/oyun'       => 'oyun konsol playstation ps4 ps5 xbox nintendo switch',
+    'elektronik/aksesuar'   => 'şarj kablo kılıf powerbank adaptör mouse klavye',
+    'ev'                    => 'ev yurt eşya',
+    'ev/mobilya'            => 'mobilya masa sandalye dolap raf koltuk kitaplık',
+    'ev/mutfak'             => 'mutfak tencere tava tabak bardak kettle',
+    'ev/beyaz-esya'         => 'ev aleti süpürge ütü fön saç kurutma kahve makinesi tost makinesi mini buzdolabı',
+    'ev/aydinlatma'         => 'lamba aydınlatma abajur led ışık',
+    'ev/dekorasyon'         => 'dekorasyon tablo ayna halı poster',
+    'ev/yatak'              => 'yatak yorgan yastık nevresim battaniye tekstil',
+    'giyim'                 => 'giyim kıyafet elbise',
+    'giyim/kadin'           => 'kadın bayan elbise etek bluz',
+    'giyim/erkek'           => 'erkek gömlek takım',
+    'giyim/ayakkabi'        => 'ayakkabı bot sneaker spor ayakkabı terlik',
+    'giyim/canta'           => 'çanta sırt çantası cüzdan saat gözlük takı',
+    'vasita'                => 'vasıta araç taşıt ulaşım',
+    'vasita/otomobil'       => 'otomobil araba oto araç binek sedan hatchback',
+    'vasita/motosiklet'     => 'motosiklet motor motorsiklet',
+    'vasita/scooter'        => 'scooter skuter elektrikli scooter',
+    'vasita/bisiklet'       => 'bisiklet bike dağ bisikleti',
+    'spor'                  => 'spor hobi',
+    'spor/fitness'          => 'fitness dambıl ağırlık spor aleti yoga mat',
+    'spor/kamp'             => 'kamp çadır uyku tulumu outdoor doğa',
+    'spor/muzik'            => 'müzik gitar piyano klavye bateri keman enstrüman',
+    'spor/kirtasiye'        => 'kırtasiye kalem defter boya resim sanat',
+    'diger/bilet'           => 'bilet konser etkinlik tiyatro',
+];
+
+/** Arama için sadeleştirme: Türkçe küçük harf, harf işaretleri atılır, fazla boşluk tekleşir */
+function arama_normal(string $metin): string
+{
+    $metin = strtr($metin, ['İ' => 'i', 'I' => 'ı']);
+    $metin = mb_strtolower($metin, 'UTF-8');
+    $metin = strtr($metin, ['ç' => 'c', 'ğ' => 'g', 'ı' => 'i', 'ö' => 'o', 'ş' => 's', 'ü' => 'u', 'â' => 'a', 'î' => 'i', 'û' => 'u']);
+    return trim(preg_replace('/\s+/u', ' ', $metin));
+}
+
+/** İlanın aranan bütün metni: başlık, açıklama, no, kategori, alt kategori ve eş anlamlılar */
+function ilan_arama_metni(array $ilan): string
+{
+    $kat = $ilan['kategori'] ?? '';
+    $alt = $ilan['alt_kategori'] ?? '';
+    return arama_normal(implode(' ', [
+        $ilan['baslik'] ?? '', $ilan['aciklama'] ?? '', $ilan['id'] ?? '',
+        kategori_adi($kat), alt_kategori_adi($kat, $alt),
+        ARAMA_ESANLAMLILAR[$kat] ?? '', ARAMA_ESANLAMLILAR[$kat . '/' . $alt] ?? '',
+    ]));
+}
+
+/** Aramadaki her kelime ilanın metninde geçiyorsa true ("kırmızı bisiklet" ikisini de arar) */
+function ilan_aramaya_uyar(array $ilan, string $q): bool
+{
+    $kelimeler = array_filter(explode(' ', arama_normal($q)), 'strlen');
+    if (!$kelimeler) return true;
+    $metin = ilan_arama_metni($ilan);
+    foreach ($kelimeler as $k) {
+        if (!arama_kelime_gecer($metin, $k)) return false;
+    }
+    return true;
+}
+
+/** Kelime metinde geçiyor mu; Türkçe ekler için sonundan 4 harfe kadar kırparak da dener
+    ("telefonu" → telefon, "kitapları" → kitap). Kök 4 harften kısaya inmez. */
+function arama_kelime_gecer(string $metin, string $kelime): bool
+{
+    if (str_contains($metin, $kelime)) return true;
+    $uzunluk = mb_strlen($kelime);
+    for ($kes = 1; $kes <= 4 && $uzunluk - $kes >= 4; $kes++) {
+        if (str_contains($metin, mb_substr($kelime, 0, $uzunluk - $kes))) return true;
+    }
+    return false;
 }
 
 /** "Toprak Öz" -> "TÖ" */

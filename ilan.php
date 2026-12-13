@@ -56,7 +56,9 @@ $satici_puan  = satici_puani($ilan['sahip_id']);
 $gorseller   = $ilan['gorseller'] ?? [];
 $sahip_ilan  = count(array_filter(ilanlar_sahibe_gore($ilan['sahip_id']), fn($i) => ($i['durum'] ?? 'aktif') === 'aktif'));
 
-$sayfa_basligi = $ilan['baslik'];
+$sayfa_basligi   = $ilan['baslik'];
+$sekmeleri_gizle = true;   // mobilde alt sekmeler yerine fiyat + mesaj çubuğu
+$geri_url        = 'index.php?kategori=' . $ilan['kategori'];
 require __DIR__ . '/includes/header.php';
 ?>
 
@@ -97,6 +99,20 @@ require __DIR__ . '/includes/header.php';
     <?php endif; ?>
 
     <div class="detay-izgara">
+        <!-- Mobil galeri: parmakla kaydırılır -->
+        <?php if ($gorseller): ?>
+            <div class="galeri-kaydir" id="galeri-kaydir">
+                <div class="galeri-serit">
+                    <?php foreach ($gorseller as $i => $g): ?>
+                        <img src="<?= e(gorsel_url($ilan['id'], $g)) ?>" alt="<?= e($ilan['baslik']) ?> – görsel <?= $i + 1 ?>"<?= $i ? ' loading="lazy"' : '' ?>>
+                    <?php endforeach; ?>
+                </div>
+                <?php if (count($gorseller) > 1): ?>
+                    <div class="galeri-noktalar" aria-hidden="true"><?php foreach ($gorseller as $i => $g): ?><span<?= $i === 0 ? ' class="aktif"' : '' ?>></span><?php endforeach; ?></div>
+                <?php endif; ?>
+            </div>
+        <?php endif; ?>
+
         <!-- Galeri -->
         <div class="galeri">
             <div class="galeri-ana">
@@ -171,13 +187,26 @@ require __DIR__ . '/includes/header.php';
                 </span>
                 <span><strong><?= $sahip_ilan ?></strong> aktif ilan</span>
             </div>
+            <?php if ($sahip && !$benim && $yayinda): ?>
+                <?php $mesaj_url = 'mesajlar.php?ilan=' . $ilan['id']; ?>
+                <a href="<?= e($ben ? $mesaj_url : 'giris.php?donus=' . urlencode('/' . $mesaj_url)) ?>" class="btn btn-koyu btn-tam btn-ikonlu">
+                    <i class="ph-light ph-chat-circle-text" aria-hidden="true"></i>
+                    <?= $ben && sohbet_getir(sohbet_id($ilan['id'], $ben['id'])) ? 'Sohbete devam et' : 'Satıcıya mesaj gönder' ?>
+                </a>
+            <?php elseif ($benim): ?>
+                <?php $ilan_sohbet = count(array_filter(kullanici_sohbetleri($ben['id']), fn($s) => $s['ilan_id'] === $ilan['id'])); ?>
+                <a href="mesajlar.php" class="btn btn-koyu btn-tam btn-ikonlu">
+                    <i class="ph-light ph-chat-circle-text" aria-hidden="true"></i>
+                    <?= $ilan_sohbet ? 'Bu ilan için ' . $ilan_sohbet . ' sohbet' : 'Mesajlarım' ?>
+                </a>
+            <?php endif; ?>
             <?php if ($sahip): ?>
                 <a href="satici.php?id=<?= e($sahip['id']) ?>" class="btn btn-cizgi btn-tam">
                     <?= $benim ? 'Profilimi Gör' : 'Satıcı Profili ve Değerlendir' ?>
                 </a>
             <?php endif; ?>
             <?php if ($benim): ?>
-                <a href="hesabim.php" class="btn btn-koyu btn-tam">İlanlarımı Yönet</a>
+                <a href="hesabim.php" class="btn btn-cizgi btn-tam">İlanlarımı Yönet</a>
             <?php endif; ?>
             <div class="guvenlik-notu">
                 <strong>Güvenli alışveriş</strong>
@@ -222,4 +251,17 @@ require __DIR__ . '/includes/header.php';
 
     <?php require __DIR__ . '/includes/ai-bolum.php'; ?>
 </article>
+<!-- Mobil: altta sabit fiyat ve ana eylem -->
+<div class="mobil-aksiyon">
+    <div class="mobil-aksiyon-fiyat">
+        <strong><?= e(fiyat_goster($ilan)) ?></strong>
+        <span><?= e($sahip['ad'] ?? '') ?><?php if ($satici_puan['sayi']): ?> · ★ <?= e(number_format($satici_puan['ortalama'], 1, ',', '')) ?><?php endif; ?></span>
+    </div>
+    <?php if ($benim): ?>
+        <a href="hesabim.php" class="btn btn-koyu btn-ikonlu"><i class="ph-light ph-pencil-simple" aria-hidden="true"></i>İlanlarım</a>
+    <?php elseif ($sahip && $yayinda): ?>
+        <?php $mesaj_url = 'mesajlar.php?ilan=' . $ilan['id']; ?>
+        <a href="<?= e($ben ? $mesaj_url : 'giris.php?donus=' . urlencode('/' . $mesaj_url)) ?>" class="btn btn-koyu btn-ikonlu"><i class="ph-light ph-chat-circle-text" aria-hidden="true"></i>Mesaj gönder</a>
+    <?php endif; ?>
+</div>
 <?php require __DIR__ . '/includes/footer.php'; ?>
