@@ -1,13 +1,14 @@
 <div align="center">
 
-<img src="assets/img/logo-isaret.svg" width="88" alt="Öğrenciden logosu">
+<img src="assets/img/logo-isaret.svg" width="96" alt="Öğrenciden logosu">
 
 # Öğrenciden
 
-**Kampüsün ikinci el pazarı.** Kitabını, eşyanı, elektroniğini bir sonraki öğrenciye devret.
+### Kampüsün ikinci el pazarı.
 
-Yapay zekâ destekli, topluluk denetimli, mobilde uygulama gibi çalışan bir öğrenci pazaryeri —
-**framework'süz, veritabanısız**, saf PHP 8 ve vanilla JavaScript ile.
+Kitabını, eşyanı, elektroniğini bir sonraki öğrenciye devret.<br>
+Yapay zekâ destekli, topluluk denetimli, mobilde uygulama gibi çalışan bir öğrenci pazaryeri.<br>
+**Framework yok, veritabanı yok:** saf PHP 8 ve vanilla JavaScript.
 
 ![PHP](https://img.shields.io/badge/PHP-8.2-777BB4?logo=php&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript-Vanilla-F7DF1E?logo=javascript&logoColor=black)
@@ -16,14 +17,70 @@ Yapay zekâ destekli, topluluk denetimli, mobilde uygulama gibi çalışan bir �
 ![Veritabanı](https://img.shields.io/badge/Depolama-JSON%20dosyalar%C4%B1-111111)
 ![Bağımlılık](https://img.shields.io/badge/Composer%2Fnpm-yok-2ea44f)
 
+<br>
+
+<a href="docs/medya/tanitim.mp4">
+  <img src="docs/medya/tanitim.webp" width="100%" alt="Öğrenciden tanıtım videosu: logo, canlı site önizlemesi, yapay zekâ değerlendirmesi, mobil görünüm ve yönetim paneli">
+</a>
+
+<a href="docs/medya/tanitim.mp4"><img src="https://img.shields.io/badge/%E2%96%B6%20%20Tan%C4%B1t%C4%B1m%20videosunu%20izle-42%20sn%20%C2%B7%20sesli%20%C2%B7%201080p-111111?style=for-the-badge" alt="Tanıtım videosunu izle"></a>
+
+[**Hızlı başlangıç**](#30-saniyede-dene) · [**Bir bakışta**](#bir-bakışta) · [**Deneme hesapları**](#deneme-hesapları-ve-örnek-veri) · [**Kurulum**](#kurulum)
+
 *İzmir Ekonomi Üniversitesi · İnternet Programcılığı II dönem projesi*
 
 </div>
 
 ---
 
+## Bir bakışta
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/medya/canli-onizleme.jpg" alt="Ana sayfadaki kaydırmalı tanıtım sahnesi">
+<p align="center"><b>Kaydırmalı tanıtım sahnesi</b><br><sub>WebGL ile ışığı kıran sıvı cam mercek, kaydırdıkça şekil değiştirir.</sub></p>
+</td>
+<td width="50%" valign="top">
+<img src="docs/medya/yapay-zeka.jpg" alt="Yapay zekâ ilan değerlendirmesi">
+<p align="center"><b>Her ilanı yapay zekâ inceler</b><br><sub>Ürün durumu, fiyatın piyasadaki yeri ve alınabilirlik puanlanır.</sub></p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/medya/mobil.jpg" alt="Mobil görünüm: ilan listesi, sohbet ve ilan detayı">
+<p align="center"><b>Mobilde uygulama gibi</b><br><sub>Cam sekme çubuğu, kaydırmalı galeri, ilan üzerinden canlı sohbet.</sub></p>
+</td>
+<td width="50%" valign="top">
+<img src="docs/medya/yonetim.jpg" alt="Yönetim paneli ve analiz">
+<p align="center"><b>Güvenli ve denetimli</b><br><sub>Şüpheli ilan uyarıları, onay kuyruğu, şikayetler ve grafiklerle analiz.</sub></p>
+</td>
+</tr>
+</table>
+
+## 30 saniyede dene
+
+```bash
+git clone https://github.com/torpack/Ogrenciden.git
+cd Ogrenciden
+php -S 127.0.0.1:8000 router.php
+```
+
+<http://127.0.0.1:8000> adresini aç. İlk açılışta örnek ilanlar ve deneme hesapları kendiliğinden yüklenir:
+
+| Rol | E-posta | Şifre |
+|---|---|---|
+| Yönetici | `yonetici@ogrenciden.test` | `yonetici123` |
+| Üye (satıcı) | `zeynep@ogrenciden.test` | `ogrenci123` |
+
+Diğer hesaplar ve XAMPP ile kurulum: [Deneme hesapları](#deneme-hesapları-ve-örnek-veri) · [Kurulum](#kurulum)
+
+---
+
 ## İçindekiler
 
+- [Bir bakışta](#bir-bakışta)
+- [30 saniyede dene](#30-saniyede-dene)
 - [Öne çıkanlar](#öne-çıkanlar)
 - [Özellikler](#özellikler)
   - [İlanlar ve kategori sistemi](#1-ilanlar-ve-kategori-sistemi)
@@ -268,6 +325,7 @@ Ogrenciden/
 ├── ai-durum.php         İlan sayfasının AI sonucunu yokladığı uç
 ├── router.php           PHP yerleşik sunucusu için yönlendirici (gizli klasörleri kapatır)
 ├── manifest.json        PWA: ana ekrana ekleme
+├── docs/medya/          README için tanıtım videosu, hareketli önizleme ve görseller
 │
 ├── includes/
 │   ├── init.php         Oturum, sabitler, kategoriler, alt kategoriler, ikonlar
