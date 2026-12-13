@@ -268,7 +268,6 @@ Ogrenciden/
 ├── ai-durum.php         İlan sayfasının AI sonucunu yokladığı uç
 ├── router.php           PHP yerleşik sunucusu için yönlendirici (gizli klasörleri kapatır)
 ├── manifest.json        PWA: ana ekrana ekleme
-├── config.ornek.php     Ayar şablonu → config.local.php olarak kopyalanır
 │
 ├── includes/
 │   ├── init.php         Oturum, sabitler, kategoriler, alt kategoriler, ikonlar
@@ -390,19 +389,31 @@ php -S 127.0.0.1:8000 router.php
 
 ### 2. Yapay zekâyı aç (isteğe bağlı)
 
-```bash
-cp config.ornek.php config.local.php
+AI değerlendirmesi için ücretsiz bir Google Gemini API anahtarı gerekir. Anahtar olmadan da site tam çalışır; sadece AI özellikleri kapalı kalır.
+
+1. <https://aistudio.google.com/apikey> adresinden bir API anahtarı al.
+2. Proje klasöründe (`index.php` ile aynı yerde) **`config.local.php`** adında yeni bir dosya oluştur ve içine şunu yaz:
+
+```php
+<?php
+return [
+    'gemini_api_key' => 'BURAYA_API_ANAHTARINI_YAZ',
+];
 ```
 
-`config.local.php` içindeki `gemini_api_key` alanına <https://aistudio.google.com/apikey> adresinden alınan anahtarı yaz. Bu dosya `.gitignore`'dadır; **anahtarı asla paylaşma**.
+3. Sayfayı yenile. Yönetici panelinde **AI değerlendirmesi → Durum: Açık** görünüyorsa hazırdır.
+
+`config.local.php` `.gitignore`'dadır, depoya hiç girmez. Tarayıcıdan açılmaya çalışılırsa yerleşik sunucuda `router.php` engeller, XAMPP'ta ise PHP dosyayı çalıştırır ve ekrana hiçbir şey yazmaz; anahtar görünmez. **Anahtarı kimseyle paylaşma, koda veya README'ye yazma.**
+
+İstersen aynı dosyaya şu ayarları da ekleyebilirsin; yazmazsan varsayılanlar kullanılır:
 
 | Ayar | Varsayılan | Açıklama |
 |---|---|---|
-| `gemini_api_key` | `''` | Boşsa AI kapalıdır; site yine çalışır |
+| `gemini_api_key` | boş | Boşsa AI kapalıdır; site yine çalışır |
 | `gemini_model` | `gemini-3.5-flash-lite` | Görsel destekli herhangi bir Gemini modeli |
-| `gemini_arama` | `true` | `false` ise internet araştırması hiç denenmez |
+| `gemini_arama` | `true` | `false` ise internet araştırması hiç denenmez, sadece ilan bilgisi ve fotoğraflara bakılır |
 
-Anahtar `GEMINI_API_KEY` ortam değişkeniyle de verilebilir.
+Dosya oluşturmak istemezsen anahtar `GEMINI_API_KEY` ortam değişkeniyle de verilebilir.
 
 ### 3. Kendi yöneticini oluştur (isteğe bağlı)
 
@@ -478,7 +489,7 @@ XAMPP'ta `php` komutu tanınmıyorsa: `C:\xampp\php\php.exe tools\ornek-veri.php
 | Yetki | Sayfa başında `giris_gerekli()` / `admin_gerekli()`; sohbetleri sadece iki taraf görür; engellenen ya da silinen kullanıcının oturumu kapanır |
 | Dosya yükleme | Uzantı + `getimagesize` ile içerik doğrulaması, boyut ve adet sınırı, sunucuda rastgele dosya adı |
 | Yol geçişi | ID'ler (`[0-9a-f]{12}`) ve görsel adları katı biçimde doğrulanır; `data/` web'den erişilemez |
-| Hassas dosyalar | `data/`, `includes/`, `tools/`, `config.local.php` hem `.htaccess` hem `router.php` ile kapalı; `tools/` betikleri web'den çağrılırsa 404 döner |
+| Hassas dosyalar | `data/`, `includes/`, `tools/` hem `.htaccess` hem `router.php` ile kapalı; `config.local.php` `router.php` ile kapalı, XAMPP'ta çalıştırılırsa boş sayfa verir; `tools/` betikleri web'den çağrılırsa 404 döner |
 | Prompt injection | İlan metni AI istemine etiketli veri olarak verilir, talimat olarak uygulanmaz |
 | Spam | Mesajda dakika başına sınır ve uzunluk sınırı; şikayet ve değerlendirmede kişi başına bir kayıt |
 | Yarış durumları | JSON yazmaları `LOCK_EX`, sohbetler `flock` ile oku-değiştir-yaz |

@@ -7,7 +7,7 @@
  *   2) Değerlendirme: görseller + ilan + notlar -> JSON (tanıtım, 3 yıldız puanı, yorumlar)
  * Sonuç ilanın kendi dosyasına ($ilan['ai']) yazılır.
  *
- * Ayarlar: config.local.php (örnek: config.ornek.php) ya da GEMINI_API_KEY ortam değişkeni.
+ * Ayarlar: config.local.php (README → Kurulum → 2) ya da GEMINI_API_KEY ortam değişkeni.
  */
 declare(strict_types=1);
 
