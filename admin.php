@@ -7,16 +7,28 @@
  *   admin.php?b=inceleme      -> AI'ın şüpheli / çok düşük puanladığı ilanlar
  *   admin.php?b=sikayetler    -> ilan şikayetleri
  *   admin.php?b=kullanicilar  -> kullanıcı yönetimi
+ *   admin.php?b=analiz        -> grafiklerle veri analizi
+ *   admin.php?b=veri          -> veri tarayıcısı: JSON verisini tablo/JSON olarak gör, ekle, düzenle, sil
  */
 require __DIR__ . '/includes/init.php';
 
 $admin = admin_gerekli();
 
-$BOLUMLER = ['panel' => 'Genel Bakış', 'inceleme' => 'AI Uyarıları', 'onay' => 'Onay Bekleyenler', 'ilanlar' => 'İlanlar', 'sikayetler' => 'Şikayetler', 'kullanicilar' => 'Kullanıcılar'];
+$BOLUMLER = ['panel' => 'Genel Bakış', 'inceleme' => 'AI Uyarıları', 'onay' => 'Onay Bekleyenler', 'ilanlar' => 'İlanlar', 'sikayetler' => 'Şikayetler', 'kullanicilar' => 'Kullanıcılar', 'analiz' => 'Analiz', 'veri' => 'Veri Tarayıcısı'];
 $b = (string)($_GET['b'] ?? 'panel');
 if (!isset($BOLUMLER[$b])) $b = 'panel';
 
+/* ---------- Veri tarayıcısı: koleksiyonu JSON dosyası olarak indir ---------- */
+if ($b === 'veri' && isset($_GET['indir']) && isset(VERI_KOLEKSIYONLARI[$_GET['k'] ?? ''])) {
+    $k = $_GET['k'];
+    header('Content-Type: application/json; charset=utf-8');
+    header('Content-Disposition: attachment; filename="ogrenciden-' . $k . '-' . date('Ymd-His') . '.json"');
+    echo json_encode(array_map(fn($r) => veri_goster($k, $r), veri_kayitlar($k)), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+    exit;
+}
+
 /* ---------- İşlemler (POST → işlem → aynı sayfaya dön) ---------- */
+$veri_form = null; // veri tarayıcısında kaydetme hatası olursa editör yeniden gösterilir
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_dogrula();
     $islem = (string)($_POST['islem'] ?? '');
@@ -75,6 +87,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             break;
 
+        case 'veri_kaydet':
+            $vk = (string)($_POST['k'] ?? '');
+            $eski_id = (string)($_POST['eski_id'] ?? '') ?: null;
+            $metin = (string)($_POST['json'] ?? '');
+            $sonuc = veri_kaydet($vk, $metin, $eski_id, $admin);
+            if ($sonuc['hatalar']) {
+                $veri_form = ['hatalar' => $sonuc['hatalar'], 'metin' => $metin, 'eski_id' => $eski_id];
+                $_GET['k'] = $vk;
+                break;
+            }
+            flash('basari', (VERI_KOLEKSIYONLARI[$vk]['ad']) . ': ' . $sonuc['kayit']['id'] . ($eski_id ? ' kaydı güncellendi.' : ' kaydı eklendi.'));
+            $donus = 'admin.php?b=veri&k=' . urlencode($vk);
+            break;
+
+        case 'veri_sil':
+            $vk = (string)($_POST['k'] ?? '');
+            if (isset(VERI_KOLEKSIYONLARI[$vk])) {
+                $hata = veri_sil($vk, $id, $admin);
+                $hata ? flash('hata', $hata) : flash('basari', VERI_KOLEKSIYONLARI[$vk]['ad'] . ': ' . $id . ' kaydı silindi.');
+                $donus = 'admin.php?b=veri&k=' . urlencode($vk);
+            }
+            break;
+
         case 'kullanici_onay':
             if ($k = kullanici_bul_id($id)) {
                 $zorunlu = empty($k['onay_zorunlu']);
@@ -108,7 +143,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             break;
     }
-    yonlendir($donus);
+    if (!$veri_form) yonlendir($donus);
 }
 
 /* ---------- Veriler ---------- */
@@ -166,6 +201,13 @@ function islem_butonu(string $islem, string $id, string $yazi, string $sinif = '
                 <li><a href="admin.php?b=sikayetler" class="<?= $b === 'sikayetler' ? 'aktif' : '' ?>"><span>Şikayetler</span><span class="sayi <?= $acik_sikayet ? 'sayi-uyari' : '' ?>"><?= count($acik_sikayet) ?></span></a></li>
                 <li><a href="admin.php?b=ilanlar" class="<?= $b === 'ilanlar' ? 'aktif' : '' ?>"><span>İlanlar</span><span class="sayi"><?= count($ilanlar) ?></span></a></li>
                 <li><a href="admin.php?b=kullanicilar" class="<?= $b === 'kullanicilar' ? 'aktif' : '' ?>"><span>Kullanıcılar</span><span class="sayi"><?= count($kullanicilar) ?></span></a></li>
+            </ul>
+        </section>
+        <section class="panel">
+            <h3 class="panel-baslik">Veri</h3>
+            <ul class="kategori-listesi">
+                <li><a href="admin.php?b=analiz" class="<?= $b === 'analiz' ? 'aktif' : '' ?>"><span>Analiz</span><i class="ph-light ph-chart-bar" aria-hidden="true"></i></a></li>
+                <li><a href="admin.php?b=veri" class="<?= $b === 'veri' ? 'aktif' : '' ?>"><span>Veri Tarayıcısı</span><i class="ph-light ph-database" aria-hidden="true"></i></a></li>
             </ul>
         </section>
     </aside>
@@ -427,7 +469,7 @@ function islem_butonu(string $islem, string $id, string $yazi, string $sinif = '
             </table>
         </div>
 
-    <?php else: ?>
+    <?php elseif ($b === 'kullanicilar'): ?>
         <?php $liste = array_filter($kullanicilar, fn($k) => $ara($k['ad'] . ' ' . $k['email'])); ?>
         <div class="sonuc-ust">
             <div>
@@ -487,6 +529,11 @@ function islem_butonu(string $islem, string $id, string $yazi, string $sinif = '
                 </tbody>
             </table>
         </div>
+    <?php elseif ($b === 'analiz'): ?>
+        <?php require __DIR__ . '/includes/admin-analiz.php'; ?>
+
+    <?php elseif ($b === 'veri'): ?>
+        <?php require __DIR__ . '/includes/admin-veri.php'; ?>
     <?php endif; ?>
 
     </section>

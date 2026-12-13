@@ -146,20 +146,24 @@ document.querySelectorAll('form[data-onay]').forEach(function (form) {
     const alan = document.getElementById('gorsel-onizleme');
     if (!input || !alan) return;
 
+    // Düzenlemede mevcut fotoğraflar zaten var: yeniler kapak değil, "Yeni" etiketi alır
+    const etiketMetni = alan.dataset.etiket;
+
     input.addEventListener('change', function () {
         alan.innerHTML = '';
         [...input.files].filter(f => f.type.startsWith('image/')).forEach(function (dosya, i) {
             const kutu = document.createElement('div');
-            kutu.className = 'onizleme-oge' + (i === 0 ? ' kapak' : '');
+            const kapak = !etiketMetni && i === 0;
+            kutu.className = 'onizleme-oge' + (kapak ? ' kapak' : '');
             const img = document.createElement('img');
             img.src = URL.createObjectURL(dosya);
             img.alt = dosya.name;
             img.onload = () => URL.revokeObjectURL(img.src);
             kutu.appendChild(img);
-            if (i === 0) {
+            if (kapak || etiketMetni) {
                 const etiket = document.createElement('span');
                 etiket.className = 'kapak-etiket';
-                etiket.textContent = 'Kapak';
+                etiket.textContent = etiketMetni || 'Kapak';
                 kutu.appendChild(etiket);
             }
             alan.appendChild(kutu);
@@ -206,4 +210,50 @@ document.querySelectorAll('[data-geri]').forEach(function (a) {
         const i = Math.round(serit.scrollLeft / serit.clientWidth);
         noktalar.forEach((n, j) => n.classList.toggle('aktif', i === j));
     }, { passive: true });
+})();
+// ---------- Yönetim › Veri Tarayıcısı: JSON editörü ----------
+(function () {
+    const alan = document.getElementById('veri-json');
+    if (!alan) return;
+    const form = document.getElementById('veri-editor');
+    const durum = document.getElementById('veri-json-durum');
+
+    function denetle() {
+        try {
+            const v = JSON.parse(alan.value);
+            const nesne = v && typeof v === 'object' && !Array.isArray(v);
+            durum.textContent = nesne ? '● Geçerli JSON' : '● Kayıt bir nesne olmalı: { … }';
+            durum.className = 'veri-json-durum ' + (nesne ? 'gecerli' : 'hatali');
+            return nesne ? v : null;
+        } catch (hata) {
+            // Hata konumunu satır numarasına çevir
+            const konum = /position (\d+)/.exec(hata.message);
+            const satir = konum ? alan.value.slice(0, +konum[1]).split('\n').length : null;
+            durum.textContent = '● JSON hatası' + (satir ? ' (satır ' + satir + ')' : '');
+            durum.className = 'veri-json-durum hatali';
+            return null;
+        }
+    }
+    alan.addEventListener('input', denetle);
+    denetle();
+
+    document.getElementById('veri-bicimlendir')?.addEventListener('click', function () {
+        const v = denetle();
+        if (v) alan.value = JSON.stringify(v, null, 4);
+    });
+
+    let kacis = false; // Esc'ye basıldıktan sonraki Tab normal şekilde alandan çıkar (klavye tuzağı olmasın)
+    alan.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') { kacis = true; return; }
+        if (e.key === 'Tab' && !e.shiftKey && !kacis) {     // Tab girinti ekler
+            e.preventDefault();
+            const s = alan.selectionStart;
+            alan.setRangeText('    ', s, alan.selectionEnd, 'end');
+        }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+            e.preventDefault();
+            form.requestSubmit();
+        }
+        if (e.key !== 'Shift') kacis = false;
+    });
 })();

@@ -341,6 +341,38 @@ function gorselleri_dogrula(array $files): array
     return ['dosyalar' => $dosyalar, 'hatalar' => $hatalar];
 }
 
+/**
+ * İlan verme/düzenleme formunu ($_POST) okur ve doğrular.
+ * Dönüş: ['v' => formda geri gösterilecek değerler, 'hatalar' => [...], 'veri' => ilana yazılacak alanlar]
+ */
+function ilan_formu_oku(): array
+{
+    $v = [];
+    foreach (['baslik', 'aciklama', 'fiyat', 'kategori'] as $alan) {
+        $v[$alan] = trim((string)($_POST[$alan] ?? ''));
+    }
+    $fiyat = str_replace(',', '.', $v['fiyat']);
+    [$ana, $alt] = array_pad(explode('/', $v['kategori'], 2), 2, '');
+
+    $hatalar = [];
+    if (mb_strlen($v['baslik']) < 3 || mb_strlen($v['baslik']) > 100) $hatalar[] = 'Başlık 3-100 karakter olmalı.';
+    if (mb_strlen($v['aciklama']) < 10)                                $hatalar[] = 'Açıklama en az 10 karakter olmalı.';
+    if (!is_numeric($fiyat) || (float)$fiyat < 0)                      $hatalar[] = 'Geçerli bir fiyat girin.';
+    if (!isset(ALT_KATEGORILER[$ana][$alt]))                           $hatalar[] = 'Bir kategori seçin.';
+
+    return [
+        'v'       => $v,
+        'hatalar' => $hatalar,
+        'veri'    => [
+            'baslik'       => $v['baslik'],
+            'aciklama'     => $v['aciklama'],
+            'fiyat'        => is_numeric($fiyat) ? round((float)$fiyat, 2) : 0.0,
+            'kategori'     => $ana,
+            'alt_kategori' => $alt,
+        ],
+    ];
+}
+
 /** Doğrulanmış görselleri ilanın img klasörüne taşır, dosya adlarını döndürür. */
 function gorselleri_kaydet(string $ilan_id, array $dosyalar): array
 {

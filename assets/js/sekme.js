@@ -258,6 +258,7 @@
     const arti = document.querySelector('.sekme-arti');
     function kirilmaKur() {
         const w = Math.round(hap.offsetWidth), h = Math.round(hap.offsetHeight);
+        if (!w || !h) return; // masaüstünde çubuk gizli: boyut 0, harita çizilemez (pencere daralınca resize ile kurulur)
         hap.style.backdropFilter = `${filtre('kirilma-hap', w, h, h / 2, 16, 0, 34)} blur(3.5px) saturate(180%) brightness(1.03)`;
         hap.classList.add('kirilmali');
         const gw = Math.round(gosterge.offsetWidth), gh = Math.round(gosterge.offsetHeight);

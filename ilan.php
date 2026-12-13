@@ -153,6 +153,9 @@ require __DIR__ . '/includes/header.php';
             <dl class="bilgi-tablo">
                 <div><dt>İlan No</dt><dd class="ilan-no"><?= e($ilan['id']) ?></dd></div>
                 <div><dt>İlan Tarihi</dt><dd><?= e(tarih_bicim($ilan['olusturma'])) ?></dd></div>
+                <?php if (!empty($ilan['guncelleme'])): ?>
+                    <div><dt>Güncellendi</dt><dd><?= e(gecen_sure($ilan['guncelleme'])) ?></dd></div>
+                <?php endif; ?>
                 <div><dt>Kategori</dt><dd><?= e(kategori_yolu($ilan)) ?></dd></div>
                 <div><dt>Görsel</dt><dd><?= count($gorseller) ?: 'Yok' ?></dd></div>
                 <div><dt>Durum</dt><dd><?php if ($yayinda): ?><span class="durum-nokta"></span>Yayında<?php else: ?>Kaldırıldı<?php endif; ?></dd></div>
@@ -212,6 +215,9 @@ require __DIR__ . '/includes/header.php';
                 </a>
             <?php endif; ?>
             <?php if ($benim): ?>
+                <?php if ($yayinda || ($ilan['durum'] ?? '') === 'onay_bekliyor'): ?>
+                    <a href="ilan-duzenle.php?id=<?= e($ilan['id']) ?>" class="btn btn-cizgi btn-tam btn-ikonlu"><i class="ph-light ph-pencil-simple" aria-hidden="true"></i>İlanı Düzenle</a>
+                <?php endif; ?>
                 <a href="hesabim.php" class="btn btn-cizgi btn-tam">İlanlarımı Yönet</a>
             <?php endif; ?>
             <div class="guvenlik-notu">
@@ -264,7 +270,11 @@ require __DIR__ . '/includes/header.php';
         <span><?= e($sahip['ad'] ?? '') ?><?php if ($satici_puan['sayi']): ?> · ★ <?= e(number_format($satici_puan['ortalama'], 1, ',', '')) ?><?php endif; ?></span>
     </div>
     <?php if ($benim): ?>
-        <a href="hesabim.php" class="btn btn-koyu btn-ikonlu"><i class="ph-light ph-pencil-simple" aria-hidden="true"></i>İlanlarım</a>
+        <?php if (($ilan['durum'] ?? 'aktif') !== 'kaldirildi'): ?>
+            <a href="ilan-duzenle.php?id=<?= e($ilan['id']) ?>" class="btn btn-koyu btn-ikonlu"><i class="ph-light ph-pencil-simple" aria-hidden="true"></i>Düzenle</a>
+        <?php else: ?>
+            <a href="hesabim.php" class="btn btn-koyu btn-ikonlu">İlanlarım</a>
+        <?php endif; ?>
     <?php elseif ($sahip && $yayinda): ?>
         <?php $mesaj_url = 'mesajlar.php?ilan=' . $ilan['id']; ?>
         <a href="<?= e($ben ? $mesaj_url : 'giris.php?donus=' . urlencode('/' . $mesaj_url)) ?>" class="btn btn-koyu btn-ikonlu"><i class="ph-light ph-chat-circle-text" aria-hidden="true"></i>Mesaj gönder</a>

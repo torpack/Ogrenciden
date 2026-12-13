@@ -26,6 +26,13 @@ if (!$kilit || !flock($kilit, LOCK_EX | LOCK_NB)) {
 }
 
 echo date('c') . " $id değerlendirme başladı.\n";
-ai_degerlendir($id);
+// İlan değerlendirme sürerken düzenlenirse (o sırada başlatılan süreç kilit yüzünden atlanır)
+// sonuç eski içeriğe ait kalmasın: güncel hali için yeniden değerlendir
+$tur = 0;
+do {
+    $baslangic = ilan_getir($id)['guncelleme'] ?? '';
+    ai_degerlendir($id);
+    $ilan = ilan_getir($id);
+} while ($ilan && ($ilan['guncelleme'] ?? '') !== $baslangic && ++$tur < 3);
 $ai = ilan_getir($id)['ai'] ?? [];
 echo date('c') . " $id bitti: " . ($ai['durum'] ?? '?') . (isset($ai['hata']) ? ' — ' . $ai['hata'] : '') . "\n";

@@ -67,6 +67,7 @@ Yapay zekâ destekli, topluluk denetimli, mobilde uygulama gibi çalışan bir �
 - **7 ana kategori, 33 alt kategori** — Kitap & Ders Notu, Elektronik, Ev & Yurt Eşyası, Giyim, Vasıta, Spor & Hobi, Diğer. Her birinin altında "Elektronik → Telefon", "Vasıta → Otomobil" gibi alt kategoriler.
 - Her kategori ve alt kategoriye özel **Phosphor ikonları** (Apple tarzı ince çizgi).
 - İlan başına **en fazla 5 fotoğraf** (her biri en çok 5 MB; JPG, PNG, WEBP, GIF). Dosya türü uzantıya değil, `getimagesize` ile dosyanın içeriğine bakılarak doğrulanır.
+- **İlan düzenleme:** satıcı başlığı, açıklamayı, fiyatı, kategoriyi değiştirebilir; fotoğraf ekleyip kaldırabilir, kapağı seçebilir. İçerik değişince AI değerlendirmesi yenilenir. Onaya tabi satıcının düzenlediği ilan yeniden onaya düşer; yöneticinin kaldırdığı ilan düzenlenemez.
 - İlan durumları: **Yayında**, **Onay bekliyor**, **Kaldırıldı**.
 - Ana sayfada ilanlar yerine **kategori vitrini**: ilanı olan bütün kategoriler, alt kategori kırılımları ve ilan sayılarıyla ("Elektronik → Telefon · 3").
 - İlan detayında galeri (klavye okları ile gezinme), satıcı kartı, satıcı puanı, AI değerlendirmesi ve şikayet formu.
@@ -161,6 +162,10 @@ Yönetici bunu üç yerde görür: üst menüde **"Yönetim" yanında kırmızı
 | **İlanlar** | Arama, durum değiştirme, AI'ı yeniden çalıştırma, kalıcı silme |
 | **Şikayetler** | Açık / tüm şikayetler; haklı veya geçersiz kararı |
 | **Kullanıcılar** | Yönetici yapma, engelleme, onaya tabi tutma, silme (yönetici kendi hesabını kilitleyemez) |
+| **Analiz** | Chart.js grafikleri: günlük yeni ilan / üye / mesaj (7, 30, 90 gün), kategori ve fiyat dağılımı, ilan durumları, AI puan ortalamaları, şikayet nedenleri, en çok ilan verenler; her grafiğin tablo görünümü |
+| **Veri Tarayıcısı** | phpMyAdmin benzeri: bütün JSON verisini (kullanıcılar, ilanlar, sohbetler, şikayetler, değerlendirmeler) tablo ya da renkli JSON olarak görme, arama, sıralama, kayıt ekleme / düzenleme / silme, JSON indirme |
+
+Veri tarayıcısında her kayıt kaydedilmeden önce alan alan doğrulanır (tipler, izinli değerler, var olan kullanıcı id'leri, ilan fotoğraflarının gerçekten var olması); bozuk kayıt siteye yazılmaz. Şifre özetleri hiç gösterilmez, "sifre" alanıyla yenisi verilebilir. Kullanıcı ya da ilan silmek sitenin kendi temizliğini kullanır (bağlı ilanlar, fotoğraflar, sohbetler).
 
 Bütün işlemler CSRF korumalı POST istekleridir. İlk yönetici komut satırından oluşturulur (bkz. [Kurulum](#kurulum)).
 
@@ -197,6 +202,7 @@ Bütün işlemler CSRF korumalı POST istekleridir. İlk yönetici komut satır�
 | Depolama | JSON dosyaları — kilitli okuma/yazma (`LOCK_EX`, `flock`) |
 | Ön yüz | HTML + tek CSS dosyası + vanilla JavaScript (framework yok) |
 | Grafik | WebGL 1 fragment shader, Canvas 2D, SVG filtreleri |
+| Veri grafikleri | Chart.js 4 (CDN üzerinden, sadece yönetim panelinin Analiz sayfasında) |
 | Yapay zekâ | Google Gemini REST API (cURL), Google Arama ile grounding |
 | İkonlar | Phosphor Icons (light + fill) |
 | Sunum | Apache (XAMPP, `.htaccess`) ya da PHP yerleşik sunucusu (`router.php`) |
@@ -243,11 +249,12 @@ Ogrenciden/
 ├── index.php            Ana sayfa: tanıtım sahnesi + kategori vitrini / ilan listesi, arama, filtre
 ├── ilan.php             İlan detayı: galeri, satıcı, AI değerlendirmesi, şikayet, mesaj butonu
 ├── ilan-olustur.php     İlan verme formu (alt kategori, 5 fotoğraf, güven kuralı uyarısı)
+├── ilan-duzenle.php     İlan düzenleme: metin, fiyat, kategori, fotoğraf ekle/kaldır/kapak seç
 ├── mesajlar.php         Sohbet listesi + sohbet ekranı
 ├── mesaj-api.php        Yeni mesajları ve okunmamış sayısını JSON döner (yoklama)
 ├── satici.php           Satıcı profili, puan dağılımı, değerlendirmeler
 ├── hesabim.php          Kullanıcının kendi ilanları
-├── admin.php            Yönetim paneli (6 bölüm)
+├── admin.php            Yönetim paneli (8 bölüm)
 ├── giris.php · kayit.php · cikis.php
 ├── gorsel.php           data/ içindeki fotoğrafları güvenli şekilde sunar
 ├── ai-durum.php         İlan sayfasının AI sonucunu yokladığı uç
@@ -262,7 +269,9 @@ Ogrenciden/
 │   ├── topluluk.php     Şikayetler, satıcı değerlendirmeleri, güven kuralı
 │   ├── sohbet.php       Sohbet depolama, kilitli yazma, okunmamış sayıları, hız sınırı
 │   ├── header.php · footer.php (mobil sekme çubuğu dahil)
-│   └── ilan-kart.php · ai-bolum.php · auth-panel.php
+│   ├── veri.php         Veri tarayıcısının katmanı: koleksiyonlar, alan doğrulama, kaydet / sil
+│   ├── admin-analiz.php · admin-veri.php   Panelin Analiz ve Veri Tarayıcısı bölümleri
+│   └── ilan-kart.php · ilan-form.php · ai-bolum.php · auth-panel.php
 │
 ├── tools/               Sadece komut satırından çalışır (web'den 404)
 │   ├── admin-olustur.php

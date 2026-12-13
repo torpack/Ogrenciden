@@ -71,12 +71,19 @@ require __DIR__ . '/includes/header.php';
                 <a href="ilan-olustur.php" class="btn btn-altin">İlan Ver</a>
             </div>
         <?php else: ?>
-            <div class="liste-baslik" aria-hidden="true">
+            <div class="liste-baslik sahip-baslik" aria-hidden="true">
                 <span></span><span>İlan Başlığı</span><span>Fiyat</span><span>İlan Tarihi</span>
             </div>
             <div class="ilan-listesi gorunum-liste">
                 <?php foreach ($ilanlarim as $ilan): ?>
-                    <?php require __DIR__ . '/includes/ilan-kart.php'; ?>
+                    <div class="sahip-satir">
+                        <?php require __DIR__ . '/includes/ilan-kart.php'; ?>
+                        <?php if (($ilan['durum'] ?? 'aktif') !== 'kaldirildi'): ?>
+                            <div class="sahip-islem">
+                                <a href="ilan-duzenle.php?id=<?= e($ilan['id']) ?>" class="btn-mini btn-ikonlu" aria-label="“<?= e($ilan['baslik']) ?>” ilanını düzenle"><i class="ph-light ph-pencil-simple" aria-hidden="true"></i><span>Düzenle</span></a>
+                            </div>
+                        <?php endif; ?>
+                    </div>
                 <?php endforeach; ?>
             </div>
         <?php endif; ?>
