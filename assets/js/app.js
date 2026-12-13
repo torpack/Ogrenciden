@@ -257,3 +257,31 @@ document.querySelectorAll('[data-geri]').forEach(function (a) {
         if (e.key !== 'Shift') kacis = false;
     });
 })();
+
+// ---------- Favori (kalp) butonu: sayfayı yenilemeden ekle / çıkar ----------
+document.querySelectorAll('.favori-form').forEach(function (form) {
+    const btn = form.querySelector('.favori-btn');
+    form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        if (btn.disabled) return;
+        btn.disabled = true;
+        try {
+            const yanit = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } });
+            const veri = await yanit.json();
+            if (yanit.status === 401 && veri.giris) { location.href = veri.giris; return; }
+            if (!yanit.ok) { alert(veri.hata || 'İşlem yapılamadı.'); return; }
+            btn.classList.toggle('favoride', veri.favori);
+            btn.setAttribute('aria-pressed', veri.favori ? 'true' : 'false');
+            btn.querySelector('.favori-yazi').textContent = veri.favori ? 'Favorilerde' : 'Favorilere ekle';
+            if (veri.favori) { btn.classList.remove('favori-atim'); void btn.offsetWidth; btn.classList.add('favori-atim'); }
+            const sayi = document.getElementById('favori-sayi');
+            if (sayi) sayi.textContent = veri.sayi;
+            const satir = document.getElementById('favori-satir');
+            if (satir) satir.hidden = !veri.sayi;
+        } catch (_) {
+            form.submit();   // ağ hatasında normal gönderime düş
+        } finally {
+            btn.disabled = false;
+        }
+    });
+});

@@ -12,7 +12,7 @@ $ARALIKLAR = [7 => 'Son 7 gün', 30 => 'Son 30 gün', 90 => 'Son 90 gün'];
 $aralik = (int)($_GET['aralik'] ?? 30);
 if (!isset($ARALIKLAR[$aralik])) $aralik = 30;
 
-const ANALIZ_RENKLER = ['#257de0', '#f47230', '#00b894']; // doğrulanmış kategorik sıra (açık tema)
+const ANALIZ_RENKLER = ['#257de0', '#f47230', '#00b894', '#f2a600']; // doğrulanmış kategorik sıra (açık tema), ILAN_DURUMLARI sırasıyla
 
 /* ---------- Veriyi topla ---------- */
 $sohbetler = veri_sohbetler();
@@ -64,6 +64,13 @@ foreach ($ilanlar as $i) {
 uasort($saticilar, fn($a, $b) => $b['ilan'] <=> $a['ilan'] ?: $b['deger'] <=> $a['deger']);
 
 $son = fn(array $seri) => array_sum($seri);
+
+// Favoriler: her ilanı kaç kişi favorilemiş
+$favori_say = [];
+foreach ($kullanicilar as $k) foreach (favoriler($k) as $fid) $favori_say[$fid] = ($favori_say[$fid] ?? 0) + 1;
+$ilan_haritasi = array_column($ilanlar, null, 'id');
+$favori_say = array_filter($favori_say, fn($n, $fid) => isset($ilan_haritasi[$fid]), ARRAY_FILTER_USE_BOTH);
+arsort($favori_say);
 
 /* ---------- Chart.js için veri (çizimi assets/js/analiz.js yapar) ---------- */
 $gunluk = fn(array $seri, string $birim) => [
@@ -117,7 +124,7 @@ $tablo = function (array $satirlar, string $s1, string $s2): string {
 <div class="analiz" id="analiz">
     <div class="analiz-kpi">
         <div class="istatistik"><span>Toplam ilan</span><strong><?= count($ilanlar) ?></strong><small>+<?= $son($seri_ilan) ?> · <?= e(mb_strtolower($ARALIKLAR[$aralik])) ?></small></div>
-        <div class="istatistik"><span>Yayında</span><strong><?= $durum_sayi['aktif'] ?></strong><small>ilanların %<?= count($ilanlar) ? round($durum_sayi['aktif'] / count($ilanlar) * 100) : 0 ?>'i</small></div>
+        <div class="istatistik"><span>Yayında</span><strong><?= $durum_sayi['aktif'] ?></strong><small>ilanların %<?= count($ilanlar) ? round($durum_sayi['aktif'] / count($ilanlar) * 100) : 0 ?>'i · <?= $durum_sayi['satildi'] ?> satıldı</small></div>
         <div class="istatistik"><span>Üye</span><strong><?= count($kullanicilar) ?></strong><small>+<?= $son($seri_uye) ?> · <?= e(mb_strtolower($ARALIKLAR[$aralik])) ?></small></div>
         <div class="istatistik"><span>Mesaj</span><strong><?= count($mesajlar) ?></strong><small><?= count($sohbetler) ?> sohbette</small></div>
         <div class="istatistik"><span>Medyan fiyat</span><strong><?= e(fiyat_bicim($medyan)) ?></strong><small>toplam <?= e(fiyat_bicim(array_sum($fiyatlar))) ?></small></div>
@@ -189,6 +196,22 @@ $tablo = function (array $satirlar, string $s1, string $s2): string {
                 <tbody>
                 <?php foreach (array_slice($saticilar, 0, 6, true) as $sid => $s): ?>
                     <tr><td><a href="satici.php?id=<?= e($sid) ?>"><?= e($s['ad']) ?></a></td><td class="sag kalin"><?= $s['ilan'] ?></td><td class="sag kalin"><?= e(fiyat_bicim($s['deger'])) ?></td></tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        <?php endif; ?>
+    </section>
+
+    <section class="panel analiz-kart">
+        <h3 class="panel-baslik">En çok favorilenenler <span class="soluk">· toplam <?= array_sum($favori_say) ?> favori</span></h3>
+        <?php if (!$favori_say): ?>
+            <p class="soluk">Henüz favorilenen ilan yok.</p>
+        <?php else: ?>
+            <table class="tablo analiz-satici">
+                <thead><tr><th>İlan</th><th>Durum</th><th class="sag">Favori</th></tr></thead>
+                <tbody>
+                <?php foreach (array_slice($favori_say, 0, 6, true) as $fid => $n): $fi = $ilan_haritasi[$fid]; $fd = $fi['durum'] ?? 'aktif'; ?>
+                    <tr><td><a href="ilan.php?id=<?= e($fid) ?>"><?= e($fi['baslik']) ?></a></td><td><span class="durum-rozet durum-<?= e($fd) ?>"><?= e(ILAN_DURUMLARI[$fd] ?? $fd) ?></span></td><td class="sag kalin"><?= $n ?></td></tr>
                 <?php endforeach; ?>
                 </tbody>
             </table>

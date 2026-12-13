@@ -452,7 +452,7 @@ function islem_butonu(string $islem, string $id, string $yazi, string $sinif = '
                             <?php if (ai_aktif()): ?>
                                 <?= islem_butonu('ai_yeniden', $i['id'], $ai_d ? 'AI yenile' : 'AI çalıştır') ?>
                             <?php endif; ?>
-                            <?php if ($durum === 'aktif'): ?>
+                            <?php if ($durum === 'aktif' || $durum === 'satildi'): ?>
                                 <?= islem_butonu('ilan_durum', $i['id'], 'Yayından kaldır', '', ['durum' => 'kaldirildi']) ?>
                             <?php elseif ($durum === 'onay_bekliyor'): ?>
                                 <?= islem_butonu('ilan_durum', $i['id'], 'Onayla', 'btn-mini-yesil', ['durum' => 'aktif']) ?>

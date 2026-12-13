@@ -14,6 +14,10 @@ if (($ilan['durum'] ?? 'aktif') === 'kaldirildi') {
     flash('hata', 'Yayından kaldırılmış ilanlar düzenlenemez.');
     yonlendir('ilan.php?id=' . $ilan['id']);
 }
+if (($ilan['durum'] ?? 'aktif') === 'satildi') {
+    flash('uyari', 'Satılmış ilan düzenlenemez. Düzenlemek için önce “Tekrar yayına al” deyin.');
+    yonlendir('ilan.php?id=' . $ilan['id']);
+}
 
 $adres   = 'ilan-duzenle.php?id=' . $ilan['id'];
 $onay    = onay_durumu($kullanici);

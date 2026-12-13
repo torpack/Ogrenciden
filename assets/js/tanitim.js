@@ -209,7 +209,10 @@
 
     /* ---------- Merceğin adım adım şekli ---------- */
     let baslikKutu = null;
+    let metinAltlari = []; // her adımın metninin sahnedeki alt kenarı (mobilde mercek bunun altından başlar)
     function baslikOlc() {
+        // offsetTop/Height transform'u (kayma animasyonunu) saymaz: metnin dinlenme konumu
+        metinAltlari = metinler.map(el => el.offsetTop + el.offsetHeight);
         if (!acilisBaslik) return;
         const s = sahne.getBoundingClientRect(), b = acilisBaslik.getBoundingClientRect();
         const kay = parseFloat(acilisBaslik.parentElement.style.getPropertyValue('--kay')) || 0;
@@ -223,7 +226,8 @@
         if (mobil) {
             // Mercek, üstteki metin ile alttaki yüzen menü arasındaki boşluğa sığar
             // (≤760px'te alt menü 62px + 10px boşluk + güvenli alan; üstüne 24px nefes payı)
-            const ust = H * .4;
+            // Üst sınır: o adımın metninin bittiği yer + nefes payı (metin kaç satır olursa olsun üstüne binmez)
+            const ust = Math.max(H * .3, (metinAltlari[i] || H * .4) + 14);
             const alt = H - (W <= 760 ? 96 : 24);
             const bos = Math.max(160, alt - ust);
             const cy = ust + bos / 2;

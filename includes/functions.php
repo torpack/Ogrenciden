@@ -265,7 +265,57 @@ function ilan_sil(string $id): bool
     return @rmdir($klasor);
 }
 
-const ILAN_DURUMLARI = ['aktif' => 'Yayında', 'onay_bekliyor' => 'Onay bekliyor', 'kaldirildi' => 'Kaldırıldı'];
+// Sıra sabittir: grafiklerde her durum hep aynı rengi alır (yeni durum sona eklenir)
+const ILAN_DURUMLARI = ['aktif' => 'Yayında', 'onay_bekliyor' => 'Onay bekliyor', 'kaldirildi' => 'Kaldırıldı', 'satildi' => 'Satıldı'];
+
+/** Herkesin görebildiği ilan: yayında ya da satılmış (satılan ilanın sayfası açık kalır, listelerde çıkmaz) */
+function ilan_herkese_acik(?array $ilan): bool
+{
+    return $ilan && in_array($ilan['durum'] ?? 'aktif', ['aktif', 'satildi'], true);
+}
+
+/** Sahibin ilanını "satıldı" yapması ya da tekrar yayına alması */
+function ilan_satis_degistir(array $ilan, bool $satildi): array
+{
+    if ($satildi) {
+        $ilan['durum'] = 'satildi';
+        $ilan['satis_tarihi'] = date('c');
+    } else {
+        $ilan['durum'] = 'aktif';
+        unset($ilan['satis_tarihi']);
+    }
+    ilan_kaydet($ilan);
+    return $ilan;
+}
+
+/* ---------- Favoriler (kullanıcı kaydında "favoriler" listesi olarak durur) ---------- */
+const FAVORI_SINIRI = 200;
+
+function favoriler(?array $k): array
+{
+    return array_values(array_filter((array)($k['favoriler'] ?? []), fn($id) => is_string($id) && gecerli_id($id)));
+}
+
+function favori_mi(?array $k, string $ilan_id): bool
+{
+    return in_array($ilan_id, favoriler($k), true);
+}
+
+/** Favoriye ekler ya da çıkarır; yeni durumu döndürür (true = favoride) */
+function favori_degistir(string $kullanici_id, string $ilan_id): bool
+{
+    $liste = favoriler(kullanici_bul_id($kullanici_id));   // taze oku: başka sekmede yapılan değişiklik kaybolmasın
+    $var   = in_array($ilan_id, $liste, true);
+    $liste = $var ? array_values(array_diff($liste, [$ilan_id])) : array_slice(array_merge([$ilan_id], $liste), 0, FAVORI_SINIRI);
+    kullanici_guncelle($kullanici_id, ['favoriler' => $liste]);
+    return !$var;
+}
+
+/** İlanı favorilerine eklemiş kişi sayısı */
+function favori_sayisi(string $ilan_id): int
+{
+    return count(array_filter(kullanicilar(), fn($k) => favori_mi($k, $ilan_id)));
+}
 
 /** Tüm ilanlar, en yeni başta */
 function ilanlar_tumu(): array

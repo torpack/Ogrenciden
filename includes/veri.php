@@ -121,6 +121,9 @@ function veri_dogrula(string $k, array $r, ?string $eski_id): array
             $secenek('rol', ['uye', 'admin']);
             if (isset($r['engelli']) && !is_bool($r['engelli']))           $h[] = '"engelli" true ya da false olmalı.';
             if (isset($r['onay_zorunlu']) && !is_bool($r['onay_zorunlu'])) $h[] = '"onay_zorunlu" true ya da false olmalı.';
+            if (isset($r['favoriler']) && (!is_array($r['favoriler']) || !array_is_list($r['favoriler']) || array_filter($r['favoriler'], fn($f) => !is_string($f) || !gecerli_id($f)))) {
+                $h[] = '"favoriler" ilan id\'lerinden oluşan bir dizi olmalı.';
+            }
             if (array_key_exists('sifre', $r) && $r['sifre'] !== '' && (!is_string($r['sifre']) || strlen($r['sifre']) < 6)) {
                 $h[] = '"sifre" en az 6 karakter olmalı (değiştirmeyecekseniz alanı silin).';
             }
@@ -138,6 +141,7 @@ function veri_dogrula(string $k, array $r, ?string $eski_id): array
             $secenek('kategori', array_keys(KATEGORILER));
             if (isset(ALT_KATEGORILER[$r['kategori'] ?? ''])) $secenek('alt_kategori', array_keys(ALT_KATEGORILER[$r['kategori']]));
             $secenek('durum', array_keys(ILAN_DURUMLARI));
+            if (isset($r['satis_tarihi'])) $tarih('satis_tarihi');
             if (!is_array($r['gorseller'] ?? null) || !array_is_list($r['gorseller'])) {
                 $h[] = '"gorseller" bir dizi olmalı.';
             } else {

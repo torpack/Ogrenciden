@@ -4,9 +4,10 @@ require __DIR__ . '/includes/init.php';
 $ilan = ilan_getir((string)($_GET['id'] ?? ''));
 $ben  = mevcut_kullanici();
 
-// Yayından kaldırılmış ilanı sadece sahibi ve yöneticiler görebilir
+// Yayında ve satılmış ilanı herkes görür; onay bekleyen / kaldırılmış ilanı sadece sahibi ve yöneticiler
 $yayinda = ($ilan['durum'] ?? 'aktif') === 'aktif';
-if ($ilan && !$yayinda && !admin_mi($ben) && ($ben['id'] ?? null) !== $ilan['sahip_id']) {
+$satildi = ($ilan['durum'] ?? 'aktif') === 'satildi';
+if ($ilan && !ilan_herkese_acik($ilan) && !admin_mi($ben) && ($ben['id'] ?? null) !== $ilan['sahip_id']) {
     $ilan = null;
 }
 
@@ -55,6 +56,8 @@ $sikayet_etti = $ben && !$benim && sikayet_var_mi($ilan['id'], $ben['id']);
 $satici_puan  = satici_puani($ilan['sahip_id']);
 $gorseller   = $ilan['gorseller'] ?? [];
 $sahip_ilan  = count(array_filter(ilanlar_sahibe_gore($ilan['sahip_id']), fn($i) => ($i['durum'] ?? 'aktif') === 'aktif'));
+$favori_say  = favori_sayisi($ilan['id']);
+$favoride    = favori_mi($ben, $ilan['id']);
 
 $sayfa_basligi   = $ilan['baslik'];
 $sekmeleri_gizle = true;   // mobilde alt sekmeler yerine fiyat + mesaj çubuğu
@@ -84,11 +87,31 @@ require __DIR__ . '/includes/header.php';
             <span class="ust-etiket"><?= e(kategori_yolu($ilan)) ?></span>
             <h1><?= e($ilan['baslik']) ?></h1>
         </div>
-        <?php if ($benim): ?><span class="rozet rozet-altin">Sizin ilanınız</span><?php endif; ?>
+        <div class="detay-ust-sag">
+            <?php if ($benim): ?><span class="rozet rozet-altin">Sizin ilanınız</span><?php endif; ?>
+            <?php if (!$benim && ($yayinda || $favoride)): ?>
+                <form method="post" action="favori.php" class="favori-form">
+                    <?= csrf_alan() ?>
+                    <input type="hidden" name="id" value="<?= e($ilan['id']) ?>">
+                    <input type="hidden" name="donus" value="ilan">
+                    <button type="submit" class="favori-btn<?= $favoride ? ' favoride' : '' ?>" aria-pressed="<?= $favoride ? 'true' : 'false' ?>">
+                        <i class="ph-light ph-heart" aria-hidden="true"></i><i class="ph-fill ph-heart" aria-hidden="true"></i>
+                        <span class="favori-yazi"><?= $favoride ? 'Favorilerde' : 'Favorilere ekle' ?></span>
+                    </button>
+                </form>
+            <?php endif; ?>
+        </div>
     </header>
+    <?php if ($satildi): ?>
+        <div class="satildi-serit">
+            <i class="ph-light ph-seal-check" aria-hidden="true"></i>
+            <div><strong>Bu ürün satıldı.</strong> <?= !empty($ilan['satis_tarihi']) ? e(gecen_sure($ilan['satis_tarihi'])) . ' satıldı olarak işaretlendi.' : '' ?>
+            <?php if (!$benim): ?><a href="index.php?kategori=<?= e($ilan['kategori']) ?>">Benzer ilanlara göz at →</a><?php endif; ?></div>
+        </div>
+    <?php endif; ?>
     <?php if (($ilan['durum'] ?? 'aktif') === 'onay_bekliyor'): ?>
         <div class="bildirim bildirim-uyari detay-uyari">Bu ilan yönetici onayı bekliyor. Onaylanınca yayına girecek; şu an sadece siz ve yöneticiler görebilir.</div>
-    <?php elseif (!$yayinda): ?>
+    <?php elseif (!$yayinda && !$satildi): ?>
         <div class="bildirim bildirim-uyari detay-uyari">Bu ilan yayından kaldırıldı; sadece ilan sahibi ve yöneticiler görebilir.</div>
     <?php endif; ?>
     <?php if (admin_mi($ben)): ?>
@@ -158,7 +181,8 @@ require __DIR__ . '/includes/header.php';
                 <?php endif; ?>
                 <div><dt>Kategori</dt><dd><?= e(kategori_yolu($ilan)) ?></dd></div>
                 <div><dt>Görsel</dt><dd><?= count($gorseller) ?: 'Yok' ?></dd></div>
-                <div><dt>Durum</dt><dd><?php if ($yayinda): ?><span class="durum-nokta"></span>Yayında<?php else: ?>Kaldırıldı<?php endif; ?></dd></div>
+                <div><dt>Durum</dt><dd><?php if ($yayinda): ?><span class="durum-nokta"></span>Yayında<?php else: ?><?= e(ILAN_DURUMLARI[$ilan['durum'] ?? 'aktif'] ?? '') ?><?php endif; ?></dd></div>
+                <div id="favori-satir"<?= $favori_say ? '' : ' hidden' ?>><dt>Favori</dt><dd><span id="favori-sayi"><?= $favori_say ?></span> kişi</dd></div>
             </dl>
             <?php $ai = $ilan['ai'] ?? null; ?>
             <?php if (($ai['durum'] ?? '') === 'hazir'): ?>
@@ -218,6 +242,17 @@ require __DIR__ . '/includes/header.php';
                 <?php if ($yayinda || ($ilan['durum'] ?? '') === 'onay_bekliyor'): ?>
                     <a href="ilan-duzenle.php?id=<?= e($ilan['id']) ?>" class="btn btn-cizgi btn-tam btn-ikonlu"><i class="ph-light ph-pencil-simple" aria-hidden="true"></i>İlanı Düzenle</a>
                 <?php endif; ?>
+                <?php if ($yayinda || $satildi): ?>
+                    <form method="post" action="ilan-satis.php"<?= $yayinda ? ' data-onay="İlan satıldı olarak işaretlenecek ve listelerden kalkacak. Emin misiniz?"' : '' ?>>
+                        <?= csrf_alan() ?>
+                        <input type="hidden" name="id" value="<?= e($ilan['id']) ?>">
+                        <input type="hidden" name="donus" value="ilan">
+                        <input type="hidden" name="islem" value="<?= $yayinda ? 'satildi' : 'yayina_al' ?>">
+                        <button type="submit" class="btn btn-cizgi btn-tam btn-ikonlu">
+                            <i class="ph-light <?= $yayinda ? 'ph-seal-check' : 'ph-arrow-counter-clockwise' ?>" aria-hidden="true"></i><?= $yayinda ? 'Satıldı olarak işaretle' : 'Tekrar yayına al' ?>
+                        </button>
+                    </form>
+                <?php endif; ?>
                 <a href="hesabim.php" class="btn btn-cizgi btn-tam">İlanlarımı Yönet</a>
             <?php endif; ?>
             <div class="guvenlik-notu">
@@ -270,7 +305,7 @@ require __DIR__ . '/includes/header.php';
         <span><?= e($sahip['ad'] ?? '') ?><?php if ($satici_puan['sayi']): ?> · ★ <?= e(number_format($satici_puan['ortalama'], 1, ',', '')) ?><?php endif; ?></span>
     </div>
     <?php if ($benim): ?>
-        <?php if (($ilan['durum'] ?? 'aktif') !== 'kaldirildi'): ?>
+        <?php if (in_array($ilan['durum'] ?? 'aktif', ['aktif', 'onay_bekliyor'], true)): ?>
             <a href="ilan-duzenle.php?id=<?= e($ilan['id']) ?>" class="btn btn-koyu btn-ikonlu"><i class="ph-light ph-pencil-simple" aria-hidden="true"></i>Düzenle</a>
         <?php else: ?>
             <a href="hesabim.php" class="btn btn-koyu btn-ikonlu">İlanlarım</a>

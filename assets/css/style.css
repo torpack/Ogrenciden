@@ -743,8 +743,11 @@ a.mini-ilan-btn:hover { color: #fff; opacity: .85; }
     /* Tanıtım: metin üstte, cam altta */
     .adim-metin { left: 50%; top: 9%; width: min(560px, 88vw); text-align: center; transform: translate(-50%, var(--kay, 0px)); }
     .adim-metin p { margin-inline: auto; }
-    .mini-ilan-gorsel { aspect-ratio: 4 / 3; }
-    .mini-ilan { gap: .5rem; }
+    /* Telefonun yüksekliği ekrana göre değişir: fotoğraf kalan alanı doldurur, içerik hep sığar */
+    .mini-ilan { gap: .5rem; min-height: 0; overflow: hidden; }
+    .mini-ilan-gorsel { aspect-ratio: auto; flex: 1 1 0; min-height: 56px; max-height: 62%; }
+    .mini-ilan > :not(.mini-ilan-gorsel) { flex-shrink: 0; }
+    .mercek-katman[data-adim="1"] { container-type: size; padding: 7% 8%; }
     .adim-metin.acilis { top: 50%; transform: translate(-50%, calc(-50% + var(--kay, 0px))); }
 }
 @media (max-width: 640px) {
@@ -1270,3 +1273,61 @@ a.mini-ilan-btn:hover { color: #fff; opacity: .85; }
     .analiz-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .analiz-kpi .istatistik strong { font-size: 1.4rem; white-space: nowrap; }
 }
+
+/* Kısa telefon çerçevesi (küçük ekran, tarayıcı çubukları açık): ikincil satırları sadeleştir */
+@container (max-height: 360px) {
+    .mini-ilan { gap: .35rem; padding-top: 0; }
+    .mini-ilan-yayinda { display: none; }
+    .mini-ilan-baslik { font-size: .95rem; }
+    .mini-ilan-fiyat { font-size: 1.3rem; }
+    .mini-ilan-btn { padding: .6rem; font-size: .8rem; }
+}
+@container (max-height: 240px) {
+    .mini-ilan-ust { display: none; }
+    .mini-ilan-gorsel { min-height: 36px; border-radius: 16px; }
+    .mini-ilan-baslik { font-size: .85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mini-ilan-fiyat { font-size: 1.1rem; }
+}
+
+/* ---------- Favoriler ---------- */
+.detay-ust-sag { display: flex; align-items: center; gap: .6rem; flex-shrink: 0; }
+.favori-form { margin: 0; }
+.favori-btn {
+    display: inline-flex; align-items: center; gap: .45rem; padding: .55rem 1rem; border-radius: var(--r-hap);
+    border: 1px solid var(--cizgi-2); background: var(--kart); color: var(--yazi); font: inherit; font-size: .86rem; font-weight: 500; cursor: pointer;
+    transition: border-color .2s, background .2s, color .2s;
+}
+.favori-btn:hover { border-color: var(--yazi); }
+.favori-btn i { font-size: 1.15rem; line-height: 1; }
+.favori-btn .ph-fill { display: none; color: #e0245e; }
+.favori-btn.favoride { border-color: rgba(224, 36, 94, .35); background: rgba(224, 36, 94, .06); }
+.favori-btn.favoride .ph-light { display: none; }
+.favori-btn.favoride .ph-fill { display: inline-block; }
+.favori-btn:disabled { opacity: .6; cursor: progress; }
+.favori-btn:focus-visible { outline: 2px solid var(--yazi); outline-offset: 2px; }
+.favori-atim .ph-fill { animation: favori-atim .45s var(--gecis); }
+@keyframes favori-atim { 0% { transform: scale(.6); } 55% { transform: scale(1.25); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .favori-atim .ph-fill { animation: none; } }
+.bos-ikon .ph-heart { font-size: 2rem; }
+@media (max-width: 640px) {
+    .detay-ust { align-items: flex-start; }
+    .favori-btn { padding: .55rem; }
+    .favori-btn .favori-yazi { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+
+/* ---------- Satıldı ---------- */
+.durum-satildi { background: rgba(17, 17, 17, .07); color: var(--yazi); }
+.satildi-serit {
+    display: flex; gap: .8rem; align-items: flex-start; margin: 0 0 1.25rem; padding: .95rem 1.15rem; border-radius: 16px;
+    background: var(--koyu); color: #fff; font-size: .9rem; line-height: 1.5;
+}
+.satildi-serit i { font-size: 1.4rem; flex-shrink: 0; margin-top: .05rem; }
+.satildi-serit a { color: #fff; text-decoration: underline; text-underline-offset: 3px; margin-left: .25rem; }
+.satis-sayi { display: inline-flex; align-items: center; gap: .35rem; font-size: .84rem; margin: .5rem 0 0; }
+.satis-sayi i { font-size: 1.05rem; }
+.satilan-baslik { margin-top: 2rem; }
+.satilan-baslik .soluk { font-weight: 400; font-size: .9em; margin-left: .3rem; }
+.satilan-liste .ilan { opacity: .72; }
+.satilan-liste .ilan:hover { opacity: 1; }
+.sahip-islem form { margin: 0; display: contents; }
+.bilgi-tablo > div[hidden] { display: none; }

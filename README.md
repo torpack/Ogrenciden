@@ -68,6 +68,8 @@ Yapay zekâ destekli, topluluk denetimli, mobilde uygulama gibi çalışan bir �
 - Her kategori ve alt kategoriye özel **Phosphor ikonları** (Apple tarzı ince çizgi).
 - İlan başına **en fazla 5 fotoğraf** (her biri en çok 5 MB; JPG, PNG, WEBP, GIF). Dosya türü uzantıya değil, `getimagesize` ile dosyanın içeriğine bakılarak doğrulanır.
 - **İlan düzenleme:** satıcı başlığı, açıklamayı, fiyatı, kategoriyi değiştirebilir; fotoğraf ekleyip kaldırabilir, kapağı seçebilir. İçerik değişince AI değerlendirmesi yenilenir. Onaya tabi satıcının düzenlediği ilan yeniden onaya düşer; yöneticinin kaldırdığı ilan düzenlenemez.
+- **Satıldı işareti:** satıcı ilanını tek tıkla “Satıldı” yapar. İlan listelerden kalkar ama sayfası “Bu ürün satıldı” şeridiyle açık kalır, satıcı profilinde “Satılanlar” ve “N başarılı satış” olarak görünür. İstenirse tekrar yayına alınır (onaya tabi satıcıda yönetici onayından geçer).
+- **Favoriler:** ilan sayfasındaki kalple ilan favorilere eklenir (sayfa yenilenmeden, JavaScript yoksa normal form). Favorilerim sayfasında toplanır; satılan ya da kaldırılan favori rozetiyle görünür. İlanda kaç kişinin favorilediği yazar.
 - İlan durumları: **Yayında**, **Onay bekliyor**, **Kaldırıldı**.
 - Ana sayfada ilanlar yerine **kategori vitrini**: ilanı olan bütün kategoriler, alt kategori kırılımları ve ilan sayılarıyla ("Elektronik → Telefon · 3").
 - İlan detayında galeri (klavye okları ile gezinme), satıcı kartı, satıcı puanı, AI değerlendirmesi ve şikayet formu.
@@ -162,7 +164,7 @@ Yönetici bunu üç yerde görür: üst menüde **"Yönetim" yanında kırmızı
 | **İlanlar** | Arama, durum değiştirme, AI'ı yeniden çalıştırma, kalıcı silme |
 | **Şikayetler** | Açık / tüm şikayetler; haklı veya geçersiz kararı |
 | **Kullanıcılar** | Yönetici yapma, engelleme, onaya tabi tutma, silme (yönetici kendi hesabını kilitleyemez) |
-| **Analiz** | Chart.js grafikleri: günlük yeni ilan / üye / mesaj (7, 30, 90 gün), kategori ve fiyat dağılımı, ilan durumları, AI puan ortalamaları, şikayet nedenleri, en çok ilan verenler; her grafiğin tablo görünümü |
+| **Analiz** | Chart.js grafikleri: günlük yeni ilan / üye / mesaj (7, 30, 90 gün), kategori ve fiyat dağılımı, ilan durumları (satılanlar dahil), AI puan ortalamaları, şikayet nedenleri, en çok ilan verenler, en çok favorilenenler; her grafiğin tablo görünümü |
 | **Veri Tarayıcısı** | phpMyAdmin benzeri: bütün JSON verisini (kullanıcılar, ilanlar, sohbetler, şikayetler, değerlendirmeler) tablo ya da renkli JSON olarak görme, arama, sıralama, kayıt ekleme / düzenleme / silme, JSON indirme |
 
 Veri tarayıcısında her kayıt kaydedilmeden önce alan alan doğrulanır (tipler, izinli değerler, var olan kullanıcı id'leri, ilan fotoğraflarının gerçekten var olması); bozuk kayıt siteye yazılmaz. Şifre özetleri hiç gösterilmez, "sifre" alanıyla yenisi verilebilir. Kullanıcı ya da ilan silmek sitenin kendi temizliğini kullanır (bağlı ilanlar, fotoğraflar, sohbetler).
@@ -250,6 +252,9 @@ Ogrenciden/
 ├── ilan.php             İlan detayı: galeri, satıcı, AI değerlendirmesi, şikayet, mesaj butonu
 ├── ilan-olustur.php     İlan verme formu (alt kategori, 5 fotoğraf, güven kuralı uyarısı)
 ├── ilan-duzenle.php     İlan düzenleme: metin, fiyat, kategori, fotoğraf ekle/kaldır/kapak seç
+├── ilan-satis.php       Sahibin ilanını “Satıldı” yapması / tekrar yayına alması (POST)
+├── favori.php           Favoriye ekle / çıkar (POST; fetch için JSON döner)
+├── favoriler.php        Favorilerim sayfası
 ├── mesajlar.php         Sohbet listesi + sohbet ekranı
 ├── mesaj-api.php        Yeni mesajları ve okunmamış sayısını JSON döner (yoklama)
 ├── satici.php           Satıcı profili, puan dağılımı, değerlendirmeler

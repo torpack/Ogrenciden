@@ -45,6 +45,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $puan     = satici_puani($satici['id']);
 $yorumlar = satici_degerlendirmeleri($satici['id']);
 $ilanlar  = array_values(array_filter(ilanlar_sahibe_gore($satici['id']), fn($i) => ($i['durum'] ?? 'aktif') === 'aktif'));
+$satilan  = array_values(array_filter(ilanlar_sahibe_gore($satici['id']), fn($i) => ($i['durum'] ?? 'aktif') === 'satildi'));
 $benimki  = null;
 foreach ($yorumlar as $y) {
     if ($ben && $y['degerlendiren_id'] === $ben['id']) $benimki = $y;
@@ -68,6 +69,7 @@ require __DIR__ . '/includes/header.php';
             <span class="avatar avatar-buyuk"><?= e(bas_harfler($satici['ad'])) ?></span>
             <h2><?= e($satici['ad']) ?></h2>
             <p class="soluk kucuk">Üyelik: <?= e(tarih_bicim($satici['olusturma'])) ?></p>
+            <?php if ($satilan): ?><p class="satis-sayi"><i class="ph-light ph-seal-check" aria-hidden="true"></i><strong><?= count($satilan) ?></strong> başarılı satış</p><?php endif; ?>
             <?php if (admin_mi($satici)): ?><span class="rozet rozet-koyu profil-rozet">Yönetici</span><?php endif; ?>
         </section>
 
@@ -109,6 +111,15 @@ require __DIR__ . '/includes/header.php';
             </div>
         <?php else: ?>
             <p class="soluk">Bu satıcının yayında ilanı yok.</p>
+        <?php endif; ?>
+
+        <?php if ($satilan): ?>
+            <h2 class="bolum-baslik satilan-baslik">Satılanlar <span class="soluk"><?= count($satilan) ?></span></h2>
+            <div class="ilan-listesi gorunum-liste satilan-liste">
+                <?php foreach ($satilan as $ilan): ?>
+                    <?php require __DIR__ . '/includes/ilan-kart.php'; ?>
+                <?php endforeach; ?>
+            </div>
         <?php endif; ?>
 
         <section class="degerlendirmeler" id="degerlendirmeler">
