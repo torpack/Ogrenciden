@@ -57,7 +57,14 @@ function sohbet_guncelle(string $id, callable $degistir): ?array
     $fp = fopen(sohbet_dosyasi($id), 'c+');
     if (!$fp) return null;
     flock($fp, LOCK_EX);
-    $mevcut = json_decode((string)stream_get_contents($fp), true);
+    $icerik = (string)stream_get_contents($fp);
+    // Boş = yeni sohbet. Dolu ama bozuksa üzerine yeni sohbet yazma, dur (bkz. json_oku)
+    if (trim($icerik) !== '' && !is_array(json_decode($icerik, true))) {
+        flock($fp, LOCK_UN);
+        fclose($fp);
+        veri_dosyasi_hatasi(sohbet_dosyasi($id), 'JSON bozuk');
+    }
+    $mevcut = json_decode($icerik, true);
     $yeni = $degistir(is_array($mevcut) ? $mevcut : null);
     if (is_array($yeni)) {
         ftruncate($fp, 0);

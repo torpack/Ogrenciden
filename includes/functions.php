@@ -65,22 +65,64 @@ function csrf_dogrula(): void
 
 /* ---------- JSON okuma / yazma ---------- */
 
+/**
+ * JSON dosyasını okur. Dosya hiç yoksa (yeni kurulum) $varsayilan döner.
+ * Dosya VAR ama okunamıyor ya da JSON bozuksa boş liste döndürmez, işlemi durdurur:
+ * aksi halde sonraki ilk kayıt "boş liste + yeni kayıt" yazıp bütün veriyi silerdi.
+ */
 function json_oku(string $dosya, mixed $varsayilan = []): mixed
 {
     if (!is_file($dosya)) {
         return $varsayilan;
     }
-    $fp = fopen($dosya, 'r');
+    $fp = @fopen($dosya, 'r');
     if (!$fp) {
-        return $varsayilan;
+        veri_dosyasi_hatasi($dosya, 'dosya açılamadı');
     }
     flock($fp, LOCK_SH);
     $icerik = stream_get_contents($fp);
     flock($fp, LOCK_UN);
     fclose($fp);
 
-    $veri = json_decode((string)$icerik, true);
-    return $veri ?? $varsayilan;
+    if ($icerik === false) {
+        veri_dosyasi_hatasi($dosya, 'dosya okunamadı');
+    }
+    return json_coz($icerik, $dosya) ?? $varsayilan;
+}
+
+/** Dosyadan okunan metni çözer; bozuksa veri_dosyasi_hatasi ile durur. */
+function json_coz(string $icerik, string $dosya): mixed
+{
+    $veri = json_decode($icerik, true);
+    if (json_last_error() !== JSON_ERROR_NONE) {
+        veri_dosyasi_hatasi($dosya, trim($icerik) === '' ? 'dosya boş' : 'JSON bozuk (' . json_last_error_msg() . ')');
+    }
+    return $veri;
+}
+
+/**
+ * Veri dosyası okunamadığında: hiçbir şey yazmadan durur ve anlaşılır bir hata gösterir.
+ * Dosya olduğu gibi kalır; düzeltilince (ya da yedekten geri konunca) site kaldığı yerden devam eder.
+ */
+function veri_dosyasi_hatasi(string $dosya, string $neden): never
+{
+    $goreli = str_replace('\\', '/', substr($dosya, strlen(ROOT_DIR) + 1));
+    error_log("Ogrenciden: veri dosyası okunamadı: $goreli ($neden)");
+    if (PHP_SAPI === 'cli') {
+        fwrite(STDERR, "Veri dosyası okunamadı: $goreli ($neden). Hiçbir şey değiştirilmedi.\n");
+        exit(1);
+    }
+    while (ob_get_level()) ob_end_clean();
+    http_response_code(500);
+    header('Content-Type: text/html; charset=utf-8');
+    exit('<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+        . '<title>Veri okunamadı · ' . SITE_ADI . '</title></head>'
+        . '<body style="font-family:system-ui,sans-serif;max-width:560px;margin:12vh auto;padding:0 1.25rem;line-height:1.55;color:#1d1d1f">'
+        . '<h1 style="font-size:1.4rem">Veri dosyası okunamadı</h1>'
+        . '<p><code>' . e($goreli) . '</code> dosyası okunamadı: ' . e($neden) . '.</p>'
+        . '<p>Verilerinizin silinmemesi için işlem durduruldu ve <strong>hiçbir şey kaydedilmedi</strong>. '
+        . 'Dosyayı düzeltin ya da yedekten geri koyun, ardından sayfayı yenileyin.</p>'
+        . '</body></html>');
 }
 
 function json_yaz(string $dosya, mixed $veri): bool

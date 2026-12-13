@@ -72,11 +72,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         case 'ai_yeniden':
             $ilan = ilan_getir($id);
-            if ($ilan && ai_aktif()) {
-                ai_arkaplan_baslat($id);
-                flash('basari', '“' . $ilan['baslik'] . '” için AI değerlendirmesi yeniden başlatıldı.');
+            if (($_POST['donus'] ?? '') === 'ilan' && $ilan) {
+                $donus = 'ilan.php?id=' . urlencode($id) . '#ai';
+            }
+            if (!$ilan) {
+                flash('hata', 'İlan bulunamadı.');
             } elseif (!ai_aktif()) {
                 flash('hata', 'Gemini API anahtarı tanımlı değil (config.local.php).');
+            } elseif (ai_suruyor($ilan)) {
+                flash('uyari', '“' . $ilan['baslik'] . '” için AI değerlendirmesi zaten sürüyor; bitince sonuç ilan sayfasında görünecek.');
+            } else {
+                ai_arkaplan_baslat($id);
+                flash('basari', '“' . $ilan['baslik'] . '” için AI değerlendirmesi ' . (isset($ilan['ai']) ? 'yeniden ' : '') . 'başlatıldı. Sonuç birkaç saniye içinde ilan sayfasında görünür.');
             }
             break;
 
@@ -97,7 +104,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_GET['k'] = $vk;
                 break;
             }
-            flash('basari', (VERI_KOLEKSIYONLARI[$vk]['ad']) . ': ' . $sonuc['kayit']['id'] . ($eski_id ? ' kaydı güncellendi.' : ' kaydı eklendi.'));
+            flash('basari', (VERI_KOLEKSIYONLARI[$vk]['ad']) . ': ' . $sonuc['kayit']['id'] . ($eski_id ? ' kaydı güncellendi.' : ' kaydı eklendi.')
+                . (!empty($sonuc['ai_yenilendi']) ? ' İçerik değiştiği için AI değerlendirmesi yenileniyor.' : ''));
             $donus = 'admin.php?b=veri&k=' . urlencode($vk);
             break;
 

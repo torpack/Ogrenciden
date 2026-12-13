@@ -246,7 +246,13 @@ function veri_kaydet(string $k, string $json, ?string $eski_id, array $admin): a
         'ilanlar'          => ilan_kaydet($r),
         'sohbetler'        => json_yaz(sohbet_dosyasi($r['id']), $r),
     };
-    return ['hatalar' => [], 'kayit' => $r];
+
+    // Yönetici ilanın başlığını, fiyatını vb. elle değiştirdiyse eski AI değerlendirmesi artık geçerli değil
+    $ai_yenilendi = false;
+    if ($k === 'ilanlar' && $eski && ai_icerik_degisti($eski, $r)) {
+        $ai_yenilendi = ai_icerik_degisince($r['id']);
+    }
+    return ['hatalar' => [], 'kayit' => $r, 'ai_yenilendi' => $ai_yenilendi];
 }
 
 function veri_listeye_yaz(string $dosya, array $liste, array $kayit, ?string $eski_id): void

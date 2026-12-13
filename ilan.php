@@ -117,7 +117,22 @@ require __DIR__ . '/includes/header.php';
     <?php if (admin_mi($ben)): ?>
         <div class="admin-serit">
             <span>Yönetici işlemleri</span>
-            <a href="admin.php?b=ilanlar&q=<?= e($ilan['id']) ?>" class="btn-mini">Bu ilanı panelde yönet →</a>
+            <div class="admin-serit-islem">
+                <?php if (ai_aktif()): ?>
+                    <?php $ai_surer = ai_suruyor($ilan); ?>
+                    <form method="post" action="admin.php">
+                        <?= csrf_alan() ?>
+                        <input type="hidden" name="islem" value="ai_yeniden">
+                        <input type="hidden" name="id" value="<?= e($ilan['id']) ?>">
+                        <input type="hidden" name="donus" value="ilan">
+                        <button type="submit" class="btn-mini"<?= $ai_surer ? ' disabled' : '' ?>>
+                            <span class="ai-isaret">✦</span>
+                            <?= $ai_surer ? 'AI inceliyor…' : (isset($ilan['ai']) ? 'AI incelemesini yenile' : 'AI incelemesi yap') ?>
+                        </button>
+                    </form>
+                <?php endif; ?>
+                <a href="admin.php?b=ilanlar&q=<?= e($ilan['id']) ?>" class="btn-mini">Bu ilanı panelde yönet →</a>
+            </div>
         </div>
         <?php if (($ilan['inceleme']['durum'] ?? '') === 'acik'): ?>
             <div class="bildirim bildirim-uyari detay-uyari ai-uyari-ilan">

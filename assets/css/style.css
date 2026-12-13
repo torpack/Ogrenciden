@@ -1331,3 +1331,9 @@ a.mini-ilan-btn:hover { color: #fff; opacity: .85; }
 .satilan-liste .ilan:hover { opacity: 1; }
 .sahip-islem form { margin: 0; display: contents; }
 .bilgi-tablo > div[hidden] { display: none; }
+
+/* İlan sayfasındaki yönetici şeridi: AI incelemesi + panel bağlantısı */
+.admin-serit-islem { display: flex; flex-wrap: wrap; gap: .4rem; }
+.admin-serit-islem form { display: contents; }
+.admin-serit .ai-isaret { color: inherit; }
+.admin-serit .btn-mini:disabled { opacity: .55; cursor: default; }

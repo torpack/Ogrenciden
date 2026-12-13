@@ -36,6 +36,56 @@ function ai_aktif(): bool
 }
 
 /** İlanın sadece 'ai' alanını günceller (aradaki başka değişiklikleri ezmemek için yeniden okur) */
+/** Değiştiğinde AI değerlendirmesinin eskidiği alanlar (fotoğraf sırası/kapak hariç) */
+const AI_ICERIK_ALANLARI = ['baslik', 'aciklama', 'fiyat', 'kategori', 'alt_kategori'];
+
+/** Sonucu bekleyen bir değerlendirme var mı? 10 dakikadan eskisi takılmış sayılır, yeniden başlatılabilir. */
+const AI_ZAMAN_ASIMI = 600;
+
+function ai_suruyor(array $ilan): bool
+{
+    $ai = $ilan['ai'] ?? null;
+    return in_array($ai['durum'] ?? null, ['bekliyor', 'calisiyor'], true)
+        && time() - (strtotime((string)($ai['tarih'] ?? '')) ?: 0) < AI_ZAMAN_ASIMI;
+}
+
+/** İlanın AI'nın baktığı içeriğinin (metin, fiyat, kategori, fotoğraf kümesi) özeti */
+function ai_icerik_izi(array $ilan): string
+{
+    $parcalar = [];
+    foreach (AI_ICERIK_ALANLARI as $alan) {
+        $parcalar[] = (string)($ilan[$alan] ?? '');
+    }
+    $gorseller = $ilan['gorseller'] ?? [];
+    sort($gorseller);
+    $parcalar[] = implode(',', $gorseller);
+    return hash('sha256', implode("\x1f", $parcalar));
+}
+
+/** İlanın AI'nın baktığı içeriği değişti mi? (fotoğraf sırası / kapak değişikliği sayılmaz) */
+function ai_icerik_degisti(array $eski, array $yeni): bool
+{
+    return ai_icerik_izi($eski) !== ai_icerik_izi($yeni);
+}
+
+/**
+ * İçerik değişen ilanın eski değerlendirmesini geçersiz kılar: AI açıksa arka planda yeniden başlatır
+ * (true döner), kapalıysa artık bu ilanı anlatmayan eski sonucu kaldırır.
+ */
+function ai_icerik_degisince(string $ilan_id): bool
+{
+    if (ai_aktif()) {
+        ai_arkaplan_baslat($ilan_id);
+        return true;
+    }
+    $ilan = ilan_getir($ilan_id);
+    if ($ilan && isset($ilan['ai'])) {
+        unset($ilan['ai']);
+        ilan_kaydet($ilan);
+    }
+    return false;
+}
+
 function ai_kaydet(string $ilan_id, array $ai): void
 {
     $ilan = ilan_getir($ilan_id);
@@ -270,13 +320,14 @@ function ai_arkaplan_baslat(string $ilan_id): void
 
     $php    = php_cli_yolu();
     $betik  = ROOT_DIR . '/tools/ai-degerlendir.php';
-    $kayit  = DATA_DIR . '/ai.log';
 
+    // Çıktı data/ai.log'a betiğin kendisi tarafından (kilitli) yazılır. Kabuk yönlendirmesi (>> ai.log)
+    // kullanılmaz: Windows'ta dosya başka bir süreçte açıkken yeni süreç hiç başlamıyordu.
     if (PHP_OS_FAMILY === 'Windows') {
-        $komut = 'start "" /B "' . $php . '" "' . $betik . '" ' . $ilan_id . ' >> "' . $kayit . '" 2>&1';
+        $komut = 'start "" /B "' . $php . '" "' . $betik . '" ' . $ilan_id . ' --arkaplan > NUL 2>&1';
         pclose(popen($komut, 'r'));
     } else {
-        exec(escapeshellarg($php) . ' ' . escapeshellarg($betik) . ' ' . $ilan_id . ' >> ' . escapeshellarg($kayit) . ' 2>&1 &');
+        exec(escapeshellarg($php) . ' ' . escapeshellarg($betik) . ' ' . $ilan_id . ' --arkaplan > /dev/null 2>&1 &');
     }
 }
 

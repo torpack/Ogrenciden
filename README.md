@@ -39,6 +39,7 @@ Yapay zekâ destekli, topluluk denetimli, mobilde uygulama gibi çalışan bir �
 - [Klasör yapısı](#klasör-yapısı)
 - [Veri modeli](#veri-modeli)
 - [Kurulum](#kurulum)
+- [Deneme hesapları ve örnek veri](#deneme-hesapları-ve-örnek-veri)
 - [Güvenlik](#güvenlik)
 - [Ayarlanabilir değerler](#ayarlanabilir-değerler)
 - [Teknik notlar](#teknik-notlar)
@@ -129,6 +130,8 @@ AI, puanların yanında **"bu ilan şüpheli mi, neden?"** sorusunu da yanıtlar
 
 - **AI şüpheli bulursa** — fotoğraflar başlıkla uyuşmuyor; fiyat gerçekçi olmayacak kadar düşük (dolandırıcılık şüphesi); anlamsız ya da deneme içerik; yasak ürün; IBAN, kapora veya WhatsApp ile site dışına yönlendirme. *(Sadece ucuz ya da eski olmak tek başına şüpheli sayılmaz.)*
 - **Puanlar çok düşükse** — üç puanın ortalaması 1,5'in altında (1-1-1 ve 1-1-2 düşer, 1-2-2 düşmez).
+
+**Yeniden değerlendirme.** Yönetici var olan herhangi bir ilan için AI incelemesini ilan sayfasındaki yönetici şeridinden (**AI incelemesi yap / yenile**) ya da paneldeki İlanlar tablosundan başlatabilir. Başlık, açıklama, fiyat, kategori ya da fotoğraflar değişince (satıcının düzenlemesi veya yöneticinin Veri Tarayıcısı'ndaki düzenlemesi) değerlendirme kendiliğinden yenilenir; sadece fotoğraf sırası değişirse yenilenmez. Değerlendirme sürerken ilan yeniden düzenlenirse ikinci bir süreç açılmaz, çalışan süreç güncel içeriği baştan değerlendirir; böylece eski içeriğe ait bir sonuç yenisinin üzerine yazılmaz.
 
 Yönetici bunu üç yerde görür: üst menüde **"Yönetim" yanında kırmızı sayı**, genel bakışta **uyarı şeridi** ve **AI Uyarıları** bölümünde nedenleri, puanları ve piyasa fiyatıyla birlikte bir kart. Karar **Sorun yok** ya da **Yayından kaldır**. İlan yeniden değerlendirilip temiz çıkarsa uyarı kendiliğinden kalkar; yine şüpheli çıkarsa tekrar açılır.
 
@@ -280,7 +283,8 @@ Ogrenciden/
 │
 ├── tools/               Sadece komut satırından çalışır (web'den 404)
 │   ├── admin-olustur.php
-│   └── ai-degerlendir.php
+│   ├── ai-degerlendir.php
+│   └── ornek-veri.php   Deneme hesapları + örnek ilanlar (yükle / --sil)
 │
 ├── assets/
 │   ├── css/style.css
@@ -292,6 +296,8 @@ Ogrenciden/
 │   │   ├── sekme.js       Mobil sekme çubuğu: yay fiziği, sürükleme, SVG kırılma
 │   │   └── mesaj.js       Sohbet: gönderme, canlı yoklama, rozetler
 │   └── img/              SVG logo ve uygulama ikonları
+│
+├── ornek-veri/gorseller/ Örnek ilanların fotoğrafları (Wikimedia Commons, lisanslar KAYNAKLAR.md'de)
 │
 └── data/                 Çalışma verisi (git'e girmez, dışarıya kapalı)
 ```
@@ -380,7 +386,7 @@ php -S 127.0.0.1:8000 router.php
 
 **XAMPP ile:** klasörü `htdocs/` altına kopyala, Apache'yi başlat → `http://localhost/Ogrenciden`. `data/`, `includes/` ve `tools/` klasörlerindeki `.htaccess` dosyaları bu klasörleri dışarıya kapatır.
 
-> `data/` klasörü ilk açılışta otomatik oluşturulur; PHP'nin bu klasöre yazma izni olmalı.
+> `data/` klasörü ilk açılışta otomatik oluşturulur; PHP'nin bu klasöre yazma izni olmalı. Henüz `data/users.json` yoksa site ilk açılışta **deneme hesaplarını ve örnek ilanları kendiliğinden yükler** (bkz. [Deneme hesapları](#deneme-hesapları-ve-örnek-veri)).
 
 ### 2. Yapay zekâyı aç (isteğe bağlı)
 
@@ -398,7 +404,9 @@ cp config.ornek.php config.local.php
 
 Anahtar `GEMINI_API_KEY` ortam değişkeniyle de verilebilir.
 
-### 3. İlk yöneticiyi oluştur
+### 3. Kendi yöneticini oluştur (isteğe bağlı)
+
+Deneme için aşağıdaki demo yönetici hesabı yeterlidir. Kendi hesabını yönetici yapmak istersen:
 
 ```bash
 php tools/admin-olustur.php ornek@ogrenci.edu.tr "Ad Soyad"
@@ -431,6 +439,35 @@ New-NetFirewallRule -DisplayName "Ogrenciden 8000 (yerel ag)" -Direction Inbound
 
 ---
 
+## Deneme hesapları ve örnek veri
+
+Proje, sunum ve deneme için **sentetik** bir veri setiyle gelir: 7 hesap, 29 fotoğraflı ilan (farklı kategorilerde; biri *Satıldı*, biri *Onay bekliyor*), 3 sohbet, satıcı değerlendirmeleri, favoriler ve yönetim panelinde görünen açık bir şikayet. Bu hesaplar yalnızca bu projeye aittir, gerçek kişilere ait değildir.
+
+| Rol | E-posta | Şifre | Ne görmek için |
+|---|---|---|---|
+| **Yönetici** | `yonetici@ogrenciden.test` | `yonetici123` | Yönetim paneli: onay bekleyen ilan, şikayet, Analiz, Veri Tarayıcısı |
+| Üye | `zeynep@ogrenciden.test` | `ogrenci123` | Okunmamış mesaj, satılmış ilan, 2 değerlendirme |
+| Üye | `elif@ogrenciden.test` | `ogrenci123` | Favoriler (4 ilan), anlaşılmış bir sohbet |
+| Üye | `mert@ogrenciden.test` | `ogrenci123` | Alıcı tarafında sohbet, ilanlar |
+| Üye | `can@ogrenciden.test` | `ogrenci123` | Onay bekleyen ilan (scooter) |
+| Üye | `deniz@ogrenciden.test` | `ogrenci123` | Satıcı profili, ilanlar |
+| Üye | `ayse@ogrenciden.test` | `ogrenci123` | Satın alma sohbeti, şikayet edilen ilan |
+
+Şifreler `password_hash` ile özetlenip `data/users.json`'a yazılır; düz hali sadece bu tabloda ve `tools/ornek-veri.php`'de durur.
+
+**Yükleme ve silme.** `data/users.json` yoksa (projeyi yeni indirdiysen) site ilk açılışta bu veriyi kendisi yükler. Var olan bir kuruluma elle eklemek veya kaldırmak için:
+
+```bash
+php tools/ornek-veri.php        # örnek veriyi ekler (zaten varsa dokunmaz)
+php tools/ornek-veri.php --sil  # sadece örnek kayıtları siler, diğer kayıtlara dokunmaz
+```
+
+XAMPP'ta `php` komutu tanınmıyorsa: `C:\xampp\php\php.exe tools\ornek-veri.php`.
+
+Örnek kayıtların id'leri sabit bir anahtardan türetildiği için betik tekrar tekrar çalıştırılabilir ve silme yalnızca bu kayıtları bulur. İlan fotoğrafları `ornek-veri/gorseller/` klasöründen kopyalanır; hepsi Wikimedia Commons'tan serbest lisanslı (CC BY / CC BY-SA) fotoğraflardır, yazar ve lisans bilgileri [`ornek-veri/gorseller/KAYNAKLAR.md`](ornek-veri/gorseller/KAYNAKLAR.md) dosyasındadır. Örnek ilanlarda AI değerlendirmesi yoktur; AI açıksa yeni verilen ilanlar değerlendirilir.
+
+---
+
 ## Güvenlik
 
 | Tehdit | Önlem |
@@ -445,6 +482,7 @@ New-NetFirewallRule -DisplayName "Ogrenciden 8000 (yerel ag)" -Direction Inbound
 | Prompt injection | İlan metni AI istemine etiketli veri olarak verilir, talimat olarak uygulanmaz |
 | Spam | Mesajda dakika başına sınır ve uzunluk sınırı; şikayet ve değerlendirmede kişi başına bir kayıt |
 | Yarış durumları | JSON yazmaları `LOCK_EX`, sohbetler `flock` ile oku-değiştir-yaz |
+| Bozuk / okunamayan veri dosyası | `json_oku` boş liste döndürmez, işlemi durdurup hangi dosyanın okunamadığını gösterir; hiçbir şey yazılmaz, böylece mevcut veri boş listeyle ezilmez. Dosya hiç yoksa (yeni kurulum) boş başlar |
 
 ---
 

@@ -105,3 +105,10 @@ foreach ([DATA_DIR, ILAN_DIR, SOHBET_DIR] as $dir) {
         mkdir($dir, 0775, true);
     }
 }
+
+// Yeni kurulum (henüz hiç kullanıcı dosyası yok): deneme hesapları ve örnek ilanlarla başla.
+// Ayrıntılar ve giriş bilgileri: tools/ornek-veri.php ve README "Deneme hesapları".
+if (!is_file(USERS_FILE) && is_file(ROOT_DIR . '/tools/ornek-veri.php')) {
+    require_once ROOT_DIR . '/tools/ornek-veri.php';
+    ornek_veri_yukle();
+}
