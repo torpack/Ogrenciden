@@ -4,6 +4,7 @@
  *   admin.php                 -> genel bakış
  *   admin.php?b=ilanlar       -> ilan yönetimi
  *   admin.php?b=onay          -> onay bekleyen ilanlar
+ *   admin.php?b=inceleme      -> AI'ın şüpheli / çok düşük puanladığı ilanlar
  *   admin.php?b=sikayetler    -> ilan şikayetleri
  *   admin.php?b=kullanicilar  -> kullanıcı yönetimi
  */
@@ -11,7 +12,7 @@ require __DIR__ . '/includes/init.php';
 
 $admin = admin_gerekli();
 
-$BOLUMLER = ['panel' => 'Genel Bakış', 'onay' => 'Onay Bekleyenler', 'ilanlar' => 'İlanlar', 'sikayetler' => 'Şikayetler', 'kullanicilar' => 'Kullanıcılar'];
+$BOLUMLER = ['panel' => 'Genel Bakış', 'inceleme' => 'AI Uyarıları', 'onay' => 'Onay Bekleyenler', 'ilanlar' => 'İlanlar', 'sikayetler' => 'Şikayetler', 'kullanicilar' => 'Kullanıcılar'];
 $b = (string)($_GET['b'] ?? 'panel');
 if (!isset($BOLUMLER[$b])) $b = 'panel';
 
@@ -28,8 +29,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $durum = (string)($_POST['durum'] ?? '');
             if ($ilan && isset(ILAN_DURUMLARI[$durum])) {
                 $ilan['durum'] = $durum;
+                if ($durum === 'kaldirildi') inceleme_kapat($ilan, 'kaldirildi', $admin['id']);
                 ilan_kaydet($ilan);
                 flash('basari', '“' . $ilan['baslik'] . '” ilanı: ' . ILAN_DURUMLARI[$durum] . '.');
+            }
+            break;
+
+        case 'inceleme_temiz':
+            $ilan = ilan_getir($id);
+            if ($ilan && ($ilan['inceleme']['durum'] ?? '') === 'acik') {
+                inceleme_kapat($ilan, 'temiz', $admin['id']);
+                ilan_kaydet($ilan);
+                flash('basari', '“' . $ilan['baslik'] . '” incelendi, sorun yok olarak işaretlendi.');
             }
             break;
 
@@ -110,6 +121,7 @@ $ara = fn(string $metin) => $q === '' || mb_stripos($metin, $q) !== false;
 
 $aktif_ilan  = count(array_filter($ilanlar, fn($i) => ($i['durum'] ?? 'aktif') === 'aktif'));
 $bekleyenler = array_values(array_filter($ilanlar, fn($i) => ($i['durum'] ?? '') === 'onay_bekliyor'));
+$uyarilar    = ai_uyarili_ilanlar($ilanlar);
 $tum_sikayet = sikayetler();
 usort($tum_sikayet, fn($a, $b) => strcmp($b['tarih'], $a['tarih']));
 $acik_sikayet = array_values(array_filter($tum_sikayet, fn($s) => $s['durum'] === 'acik'));
@@ -149,6 +161,7 @@ function islem_butonu(string $islem, string $id, string $yazi, string $sinif = '
             <h3 class="panel-baslik">Yönetim Paneli</h3>
             <ul class="kategori-listesi">
                 <li><a href="admin.php" class="<?= $b === 'panel' ? 'aktif' : '' ?>"><span>Genel Bakış</span></a></li>
+                <li><a href="admin.php?b=inceleme" class="<?= $b === 'inceleme' ? 'aktif' : '' ?>"><span>AI Uyarıları</span><span class="sayi <?= $uyarilar ? 'sayi-uyari' : '' ?>"><?= count($uyarilar) ?></span></a></li>
                 <li><a href="admin.php?b=onay" class="<?= $b === 'onay' ? 'aktif' : '' ?>"><span>Onay Bekleyenler</span><span class="sayi <?= $bekleyenler ? 'sayi-uyari' : '' ?>"><?= count($bekleyenler) ?></span></a></li>
                 <li><a href="admin.php?b=sikayetler" class="<?= $b === 'sikayetler' ? 'aktif' : '' ?>"><span>Şikayetler</span><span class="sayi <?= $acik_sikayet ? 'sayi-uyari' : '' ?>"><?= count($acik_sikayet) ?></span></a></li>
                 <li><a href="admin.php?b=ilanlar" class="<?= $b === 'ilanlar' ? 'aktif' : '' ?>"><span>İlanlar</span><span class="sayi"><?= count($ilanlar) ?></span></a></li>
@@ -161,6 +174,13 @@ function islem_butonu(string $islem, string $id, string $yazi, string $sinif = '
 
     <?php if ($b === 'panel'): ?>
         <div class="sonuc-ust"><h1 class="sonuc-baslik">Genel Bakış</h1></div>
+        <?php if ($uyarilar): ?>
+            <a href="admin.php?b=inceleme" class="ai-uyari-serit">
+                <i class="ph-light ph-warning-circle" aria-hidden="true"></i>
+                <span><strong><?= count($uyarilar) ?> ilan</strong> yapay zekâ tarafından incelemeye işaretlendi: şüpheli ya da çok düşük puanlı.</span>
+                <span class="ai-uyari-git">İncele →</span>
+            </a>
+        <?php endif; ?>
         <div class="istatistikler istatistikler-4">
             <div class="istatistik"><span>Toplam İlan</span><strong><?= count($ilanlar) ?></strong></div>
             <div class="istatistik"><span>Yayında</span><strong><?= $aktif_ilan ?></strong></div>
@@ -217,6 +237,49 @@ function islem_butonu(string $islem, string $id, string $yazi, string $sinif = '
                 </ul>
             </section>
         </div>
+
+    <?php elseif ($b === 'inceleme'): ?>
+        <div class="sonuc-ust">
+            <div>
+                <h1 class="sonuc-baslik">AI Uyarıları</h1>
+                <p class="sonuc-ozet">Yapay zekânın garip ya da şüpheli bulduğu veya çok düşük puanladığı ilanlar. İlanlar yayında kalır; incelemek size kalmış.</p>
+            </div>
+        </div>
+        <?php if (!$uyarilar): ?>
+            <div class="bos-durum"><div class="bos-ikon">✓</div><h2>İncelenecek ilan yok</h2><p>Yapay zekâ şu an şüpheli bir ilan görmüyor.</p></div>
+        <?php endif; ?>
+        <?php foreach ($uyarilar as $i):
+            $sahip = kullanici_bul_id($i['sahip_id']);
+            $ai = $i['ai'] ?? [];
+            $kapak = $i['gorseller'][0] ?? null; ?>
+            <article class="onay-kart ai-uyari-kart">
+                <a href="ilan.php?id=<?= e($i['id']) ?>" class="onay-gorsel">
+                    <?php if ($kapak): ?><img src="<?= e(gorsel_url($i['id'], $kapak)) ?>" alt=""><?php else: ?><span class="gorsel-yok">Görsel yok</span><?php endif; ?>
+                </a>
+                <div class="onay-bilgi">
+                    <a href="ilan.php?id=<?= e($i['id']) ?>" class="tablo-baslik"><?= e($i['baslik']) ?></a>
+                    <span class="tablo-alt"><?= e(kategori_yolu($i, ' · ')) ?> · <?= e(fiyat_goster($i)) ?> · <?= e(ILAN_DURUMLARI[$i['durum'] ?? 'aktif'] ?? '') ?> · işaret: <?= e(gecen_sure($i['inceleme']['tarih'])) ?></span>
+                    <ul class="ai-uyari-nedenler">
+                        <?php foreach ($i['inceleme']['nedenler'] as $n): ?><li><?= e($n) ?></li><?php endforeach; ?>
+                    </ul>
+                    <?php if ($ai): ?>
+                        <div class="onay-ai">✦ AI: Durum <?= (int)($ai['durum_puani'] ?? 0) ?>/5 · Fiyat <?= (int)($ai['fiyat_puani'] ?? 0) ?>/5 · Alınabilirlik <?= (int)($ai['alinabilirlik_puani'] ?? 0) ?>/5<?= ($ai['piyasa_fiyat_araligi'] ?? '') !== '' ? ' · Piyasa: ' . e($ai['piyasa_fiyat_araligi']) : '' ?> — <?= e($ai['ozet'] ?? '') ?></div>
+                    <?php endif; ?>
+                    <p class="onay-aciklama"><?= e(mb_strimwidth($i['aciklama'], 0, 220, '…')) ?></p>
+                    <div class="onay-satici">
+                        <a href="satici.php?id=<?= e($i['sahip_id']) ?>"><strong><?= e($sahip['ad'] ?? 'Silinmiş kullanıcı') ?></strong></a>
+                        <span class="soluk kucuk"><?= $ilan_sayisi[$i['sahip_id']] ?? 0 ?> ilan</span>
+                    </div>
+                </div>
+                <div class="onay-islem">
+                    <?= islem_butonu('inceleme_temiz', $i['id'], 'Sorun yok', 'btn-mini-yesil') ?>
+                    <?php if (($i['durum'] ?? 'aktif') !== 'kaldirildi'): ?>
+                        <?= islem_butonu('ilan_durum', $i['id'], 'Yayından kaldır', 'btn-mini-kirmizi', ['durum' => 'kaldirildi']) ?>
+                    <?php endif; ?>
+                    <a href="ilan.php?id=<?= e($i['id']) ?>" class="btn-mini">İlanı aç</a>
+                </div>
+            </article>
+        <?php endforeach; ?>
 
     <?php elseif ($b === 'onay'): ?>
         <div class="sonuc-ust">

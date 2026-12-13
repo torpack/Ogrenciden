@@ -96,6 +96,12 @@ require __DIR__ . '/includes/header.php';
             <span>Yönetici işlemleri</span>
             <a href="admin.php?b=ilanlar&q=<?= e($ilan['id']) ?>" class="btn-mini">Bu ilanı panelde yönet →</a>
         </div>
+        <?php if (($ilan['inceleme']['durum'] ?? '') === 'acik'): ?>
+            <div class="bildirim bildirim-uyari detay-uyari ai-uyari-ilan">
+                <strong>AI uyarısı:</strong> <?= e(implode(' · ', $ilan['inceleme']['nedenler'])) ?>
+                <a href="admin.php?b=inceleme">AI Uyarıları'nda incele →</a>
+            </div>
+        <?php endif; ?>
     <?php endif; ?>
 
     <div class="detay-izgara">

@@ -170,7 +170,9 @@ function ai_puanla(array $ilan, array $gorseller, ?string $notlar): array
         . "  \"piyasa_fiyat_araligi\": string — ikinci el piyasa aralığı, örn. \"12.000 – 15.000 ₺\"; bilinmiyorsa \"\",\n"
         . "  \"alinabilirlik_puani\": 1-5 tam sayı — durum, fiyat ve ürünün işe yararlığı birlikte düşünüldüğünde alınmaya değer mi,\n"
         . "  \"alinabilirlik_yorumu\": string — 1-2 cümle,\n"
-        . "  \"ozet\": string — tek cümlelik genel kanı\n"
+        . "  \"ozet\": string — tek cümlelik genel kanı,\n"
+        . "  \"supheli\": boolean — ilan bir yöneticinin bakması gereken kadar garip/şüpheli ise true. Örnekler: fotoğraflar başlık veya açıklamayla uyuşmuyor; fiyat piyasanın gerçekçi olmayacak kadar altında (dolandırıcılık şüphesi); anlamsız, deneme ya da alakasız içerik; yasak veya yasa dışı ürün; alıcıyı site dışına (IBAN, kapora, WhatsApp) yönlendirme; yanıltıcı ifade. Sadece ucuz veya eski olması tek başına şüpheli değildir,\n"
+        . "  \"supheli_nedeni\": string — supheli true ise yöneticiye kısa, somut neden (1 cümle); değilse \"\"\n"
         . "}";
 
     $yanit = gemini_istek([
@@ -199,6 +201,8 @@ function ai_puanla(array $ilan, array $gorseller, ?string $notlar): array
         'alinabilirlik_puani'  => $puan($j['alinabilirlik_puani'] ?? 3),
         'alinabilirlik_yorumu' => $yazi($j['alinabilirlik_yorumu'] ?? '', 500),
         'ozet'                 => $yazi($j['ozet'] ?? '', 300),
+        'supheli'              => filter_var($j['supheli'] ?? false, FILTER_VALIDATE_BOOLEAN),
+        'supheli_nedeni'       => $yazi($j['supheli_nedeni'] ?? '', 300),
     ];
 }
 
@@ -229,7 +233,7 @@ function ai_degerlendir(string $ilan_id): void
     // 2) Puanlama
     try {
         $sonuc = ai_puanla($ilan, $gorseller, $arastirma['notlar'] ?? null);
-        ai_kaydet($ilan_id, $sonuc + [
+        ai_kaydet_ve_incele($ilan_id, $sonuc + [
             'durum'            => 'hazir',
             'internet'         => $arastirma !== null && ($arastirma['kaynaklar'] ?? []) !== [],
             'kaynaklar'        => $arastirma['kaynaklar'] ?? [],
@@ -274,4 +278,69 @@ function ai_arkaplan_baslat(string $ilan_id): void
     } else {
         exec(escapeshellarg($php) . ' ' . escapeshellarg($betik) . ' ' . $ilan_id . ' >> ' . escapeshellarg($kayit) . ' 2>&1 &');
     }
+}
+
+/* ---------- Yönetici incelemesi ----------
+   AI ilanı şüpheli bulursa ya da çok düşük puanlarsa ilana 'inceleme' işareti konur;
+   yönetim panelindeki "AI Uyarıları" bölümüne ve üst menüdeki rozete düşer.
+   $ilan['inceleme'] = ['durum' => acik|temiz|kaldirildi, 'nedenler' => [...], 'tarih', 'karar_veren', 'karar_tarihi'] */
+
+const AI_DUSUK_ORTALAMA = 1.5;   // üç puanın ortalaması bunun altındaysa incelemeye düşer: 1-1-1 ve 1-1-2 düşer, 1-2-2 düşmez
+
+/** Değerlendirmeye göre yöneticiye gösterilecek nedenler; boşsa inceleme gerekmez */
+function ai_inceleme_nedenleri(array $ai): array
+{
+    if (($ai['durum'] ?? '') !== 'hazir') return [];
+    $nedenler = [];
+    if (!empty($ai['supheli'])) {
+        $nedenler[] = 'AI şüpheli buldu: ' . (($ai['supheli_nedeni'] ?? '') !== '' ? $ai['supheli_nedeni'] : 'neden belirtilmedi');
+    }
+    $puanlar = [(int)($ai['durum_puani'] ?? 3), (int)($ai['fiyat_puani'] ?? 3), (int)($ai['alinabilirlik_puani'] ?? 3)];
+    $ortalama = array_sum($puanlar) / 3;
+    if ($ortalama < AI_DUSUK_ORTALAMA) {
+        $nedenler[] = sprintf('Çok düşük AI puanı: durum %d, fiyat %d, alınabilirlik %d (ortalama %s/5)',
+            $puanlar[0], $puanlar[1], $puanlar[2], number_format($ortalama, 1, ',', ''));
+    }
+    return $nedenler;
+}
+
+/** AI sonucunu kaydeder; gerekiyorsa ilanı yönetici incelemesine işaretler */
+function ai_kaydet_ve_incele(string $ilan_id, array $ai): void
+{
+    $ilan = ilan_getir($ilan_id);
+    if (!$ilan) return;
+    $ilan['ai'] = $ai;
+    $nedenler = ai_inceleme_nedenleri($ai);
+    if ($nedenler) {
+        // Yeni değerlendirme yeniden şüpheli çıktıysa, daha önce "sorun yok" denmiş olsa bile tekrar açılır
+        $ilan['inceleme'] = ['durum' => 'acik', 'nedenler' => $nedenler, 'tarih' => date('c')];
+    } elseif (($ilan['inceleme']['durum'] ?? '') === 'acik') {
+        unset($ilan['inceleme']);   // yeniden değerlendirmede temiz çıktı: uyarı kalkar
+    }
+    ilan_kaydet($ilan);
+}
+
+/** İncelemeyi kapatır: 'temiz' (sorun yok) ya da 'kaldirildi' (ilan yayından alındı) */
+function inceleme_kapat(array &$ilan, string $karar, string $admin_id): void
+{
+    if (($ilan['inceleme']['durum'] ?? '') !== 'acik') return;
+    $ilan['inceleme']['durum'] = $karar;
+    $ilan['inceleme']['karar_veren'] = $admin_id;
+    $ilan['inceleme']['karar_tarihi'] = date('c');
+}
+
+/** Açık AI uyarısı olan ilanlar (yeniden eskiye) */
+function ai_uyarili_ilanlar(?array $ilanlar = null): array
+{
+    $ilanlar ??= ilanlar_tumu();
+    $liste = array_values(array_filter($ilanlar, fn($i) => ($i['inceleme']['durum'] ?? '') === 'acik'));
+    usort($liste, fn($a, $b) => strcmp($b['inceleme']['tarih'], $a['inceleme']['tarih']));
+    return $liste;
+}
+
+/** Üst menü rozeti için (sayfa başına bir kez hesaplanır) */
+function ai_uyari_sayisi(): int
+{
+    static $sayi = null;
+    return $sayi ??= count(ai_uyarili_ilanlar());
 }

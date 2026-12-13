@@ -50,7 +50,7 @@ $surum = fn(string $yol) => filemtime(ROOT_DIR . '/' . $yol);
 
         <nav class="ust-aksiyon" aria-label="Hesap">
             <?php if ($k): ?>
-                <?php if (admin_mi($k)): ?><a href="admin.php" class="ust-link ust-yonetim">Yönetim</a><a href="admin.php" class="ust-yonetim-ikon" aria-label="Yönetim paneli"><i class="ph-light ph-shield-check" aria-hidden="true"></i></a><?php endif; ?>
+                <?php if (admin_mi($k)): $uyari_sayi = ai_uyari_sayisi(); $uyari_url = $uyari_sayi ? 'admin.php?b=inceleme' : 'admin.php'; $uyari_et = $uyari_sayi ? " ($uyari_sayi AI uyarısı)" : ''; ?><a href="<?= $uyari_url ?>" class="ust-link ust-yonetim"<?= $uyari_sayi ? ' title="' . $uyari_sayi . ' ilan AI tarafından incelemeye işaretlendi"' : '' ?>>Yönetim<?php if ($uyari_sayi): ?><span class="ust-uyari-rozet" aria-label="<?= $uyari_sayi ?> AI uyarısı"><?= $uyari_sayi ?></span><?php endif; ?></a><a href="<?= $uyari_url ?>" class="ust-yonetim-ikon" aria-label="Yönetim paneli<?= e($uyari_et) ?>"><i class="ph-light ph-shield-check" aria-hidden="true"></i><?php if ($uyari_sayi): ?><span class="ust-uyari-rozet"><?= $uyari_sayi ?></span><?php endif; ?></a><?php endif; ?>
                 <?php $okunmamis = okunmamis_mesaj_sayisi($k['id']); ?>
                 <a href="mesajlar.php" class="ust-mesaj" title="Mesajlar" aria-label="Mesajlar<?= $okunmamis ? ', ' . $okunmamis . ' okunmamış' : '' ?>">
                     <i class="ph-light ph-chat-circle-text" aria-hidden="true"></i>
